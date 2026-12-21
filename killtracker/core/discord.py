@@ -6,7 +6,6 @@ from copy import copy
 from dataclasses import dataclass
 from http import HTTPStatus
 from time import sleep
-from typing import List, Optional
 
 import dhooks_lite
 
@@ -28,14 +27,14 @@ logger = get_extension_logger(__name__)
 class HTTPError(Exception):
     """A HTTP error."""
 
-    def __init__(self, status_code: int):
+    def __init__(self, status_code: int):  # noqa: D107
         self.status_code = status_code
 
 
 class WebhookRateLimitExhausted(Exception):
     """The rate limit of a webhook has been exhausted."""
 
-    def __init__(self, retry_at: dt.datetime, is_original: bool = True):
+    def __init__(self, retry_at: dt.datetime, is_original: bool = True):  # noqa: D107
         self.retry_at = retry_at
         self.is_original = is_original
 
@@ -44,11 +43,11 @@ class WebhookRateLimitExhausted(Exception):
 class DiscordMessage:
     """A Discord message created from a Killmail."""
 
-    avatar_url: Optional[str] = None
-    content: Optional[str] = None
-    embeds: Optional[List[dhooks_lite.Embed]] = None
+    avatar_url: str | None = None
+    content: str | None = None
+    embeds: list[dhooks_lite.Embed] | None = None
     killmail_id: int = 0  # Killmail ID this message from created from
-    username: Optional[str] = None
+    username: str | None = None
 
     def __post_init__(self):
         if not self.content and not self.embeds:

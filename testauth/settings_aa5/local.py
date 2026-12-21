@@ -1,5 +1,4 @@
 # flake8: noqa
-
 # Every setting in base.py can be overloaded by redefining it here.
 from .base import *
 
@@ -75,6 +74,6 @@ DEFAULT_FROM_EMAIL = ""
 LOGGING = None
 STATICFILES_DIRS = []
 
-STORAGES["staticfiles"][
-    "BACKEND"
-] = "django.contrib.staticfiles.storage.StaticFilesStorage"
+STORAGES["staticfiles"]["BACKEND"] = (
+    "django.contrib.staticfiles.storage.StaticFilesStorage"
+)

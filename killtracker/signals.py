@@ -1,7 +1,5 @@
 """Module signals connects to celery signals."""
 
-# pylint: disable=missing-function-docstring
-
 from celery import signals
 
 from allianceauth.services.hooks import get_extension_logger
@@ -12,18 +10,18 @@ logger = get_extension_logger(__name__)
 
 
 @signals.worker_ready.connect
-def worker_ready_handler(sender, **kwargs):
+def worker_ready_handler(sender, **kwargs):  # noqa: D103
     workers.state_reset(sender.hostname)
     logger.debug("worker_ready: %s", sender.hostname)
 
 
 @signals.worker_shutting_down.connect
-def worker_shutting_down_handler(sender, **kwargs):
+def worker_shutting_down_handler(sender, **kwargs):  # noqa: D103
     workers.state_set(sender)
     logger.debug("worker_shutting_down: %s", sender)
 
 
 @signals.worker_shutdown.connect
-def worker_shutdown_handler(sender, **kwargs):
+def worker_shutdown_handler(sender, **kwargs):  # noqa: D103
     workers.state_reset(sender.hostname)
     logger.debug("worker_shutdown: %s", sender.hostname)

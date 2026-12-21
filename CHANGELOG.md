@@ -190,9 +190,9 @@ This change will help reduce peak load on CCP's servers.
 The new default configuration looks like this:
 
 ```python
-CELERYBEAT_SCHEDULE['killtracker_run_killtracker'] = {
-    'task': 'killtracker.tasks.run_killtracker',
-    'schedule': 60,
+CELERYBEAT_SCHEDULE["killtracker_run_killtracker"] = {
+    "task": "killtracker.tasks.run_killtracker",
+    "schedule": 60,
 }
 ```
 

@@ -1,7 +1,6 @@
 """Global constants for killtracker."""
 
 from enum import IntEnum
-from typing import Set
 
 
 class EveCategoryId(IntEnum):
@@ -53,7 +52,7 @@ class EveGroupId(IntEnum):
     WARP_DISRUPT_FIELD_GENERATOR = 899
 
     @classmethod
-    def weapons(cls) -> Set["EveGroupId"]:
+    def weapons(cls) -> set["EveGroupId"]:
         """Return group IDs for all weapons."""
         return {
             cls.BURST_PROJECTORS,

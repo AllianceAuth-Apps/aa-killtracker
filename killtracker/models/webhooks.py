@@ -1,7 +1,5 @@
 """Webhooks models for killtracker."""
 
-from typing import Optional
-
 from simple_mq import SimpleMQ
 
 from django.db import models
@@ -54,7 +52,7 @@ class Webhook(models.Model):
     )
     objects = WebhookManager()
 
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
         super().__init__(*args, **kwargs)
         self._main_queue = self._create_queue("main")
         self._error_queue = self._create_queue("error")
@@ -83,14 +81,14 @@ class Webhook(models.Model):
         self._main_queue = self._create_queue("main")
         self._error_queue = self._create_queue("error")
 
-    def save(self, *args, **kwargs):
+    def save(self, *args, **kwargs):  # noqa: D102
         is_new = self.id is None  # type: ignore
         super().save(*args, **kwargs)
         if is_new:
             self._main_queue = self._create_queue("main")
             self._error_queue = self._create_queue("error")
 
-    def _create_queue(self, suffix: str) -> Optional[SimpleMQ]:
+    def _create_queue(self, suffix: str) -> SimpleMQ | None:
         redis_client = get_redis_client()
         return (
             SimpleMQ(redis_client, f"{__title__}_webhook_{self.pk}_{suffix}")
@@ -133,7 +131,7 @@ class Webhook(models.Model):
 
         return q.enqueue(message.to_json())
 
-    def dequeue_message(self, is_error: bool = False) -> Optional[DiscordMessage]:
+    def dequeue_message(self, is_error: bool = False) -> DiscordMessage | None:
         """Dequeues a message from the main queue and return it.
 
         Returns None if the queue is empty.
@@ -169,5 +167,5 @@ class Webhook(models.Model):
     def create_message_link(name: str, url: str) -> str:
         """Create link for a Discord message"""
         if name and url:
-            return f"[{str(name)}]({str(url)})"
+            return f"[{name!s}]({url!s})"
         return str(name)

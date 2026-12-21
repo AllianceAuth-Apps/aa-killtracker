@@ -21,7 +21,6 @@ class TestCreateEmbed(NoSocketsTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        pass
 
     def test_should_create_normal_embed(self):
         # given

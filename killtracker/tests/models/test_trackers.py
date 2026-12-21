@@ -1,6 +1,5 @@
 import json
 from datetime import timedelta
-from typing import List, Set
 from unittest.mock import Mock, PropertyMock, patch
 
 from django.test import TestCase
@@ -43,7 +42,7 @@ from killtracker.tests.testdata.factories import (
 MODELS_PATH = "killtracker.models"
 
 
-def _process_killmails(tracker: Tracker, killmails: List[Killmail]) -> List[Killmail]:
+def _process_killmails(tracker: Tracker, killmails: list[Killmail]) -> list[Killmail]:
     result = []
     for km in killmails:
         km_2 = tracker.process_killmail(km)
@@ -52,7 +51,7 @@ def _process_killmails(tracker: Tracker, killmails: List[Killmail]) -> List[Kill
     return result
 
 
-def _killmail_ids(killmails: List[Killmail]) -> Set[int]:
+def _killmail_ids(killmails: list[Killmail]) -> set[int]:
     return {x.id for x in killmails}
 
 
