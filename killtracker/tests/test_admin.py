@@ -1,5 +1,5 @@
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django_webtest import WebTest
 
@@ -23,6 +23,8 @@ class TestTrackerChangeList(TestCase):
         self.assertEqual(add_page.status_code, 200)
 
 
+# webtest sends no secure cookies over plain HTTP, so the CSRF check would fail
+@override_settings(CSRF_COOKIE_SECURE=False)
 class TestTrackerValidations(WebTest):
     @classmethod
     def setUpClass(cls):
