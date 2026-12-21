@@ -1,5 +1,5 @@
 [build-system]
-requires = ["flit_core >=3.2,<4"]
+requires = ["flit_core >=3.11,<4"]
 build-backend = "flit_core.buildapi"
 
 [project]
@@ -7,7 +7,8 @@ name = "aa-killtracker"
 authors = [{ name = "Erik Kalkoken", email = "erik.kalkoken@gmail.com" }]
 readme = "README.md"
 dynamic = ["version", "description"]
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE*"]
 requires-python = ">=3.10"
 classifiers = [
     "Environment :: Web Environment",
