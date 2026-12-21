@@ -41,10 +41,7 @@ unittest.util._MAX_LENGTH = 1000
 
 class CacheFake2(CacheFake):
     def delete_pattern(self, pattern: str, itersize=None) -> None:
-        keys = []
-        for k in self._cache:
-            if fnmatch.fnmatch(k, pattern):
-                keys.append(k)
+        keys = [k for k in self._cache if fnmatch.fnmatch(k, pattern)]
         for k in keys:
             self.delete(k)
         return len(keys)

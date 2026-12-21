@@ -1,7 +1,5 @@
 """Forms for killtracker."""
 
-# pylint: disable = missing-class-docstring
-
 from django import forms
 from django.core.exceptions import ValidationError
 from django.forms.widgets import TextInput
@@ -15,19 +13,19 @@ def field_nice_display(name: str) -> str:
     return name.replace("_", " ").capitalize()
 
 
-class TrackerAdminKillmailIdForm(forms.Form):
+class TrackerAdminKillmailIdForm(forms.Form):  # noqa: D101
     killmail_id = forms.IntegerField()
 
 
-class TrackerAdminForm(forms.ModelForm):
+class TrackerAdminForm(forms.ModelForm):  # noqa: D101
     class Meta:
         model = Tracker
-        fields = "__all__"
+        fields = "__all__"  # noqa: DJ007
         widgets = {
             "color": TextInput(attrs={"type": "color"}),
         }
 
-    def clean(self):
+    def clean(self):  # noqa: D102
         cleaned_data = super().clean()
         if (
             cleaned_data["require_max_jumps"]

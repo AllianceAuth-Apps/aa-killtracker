@@ -1,14 +1,12 @@
 """Fetch killmails from zKillboard API."""
 
-# pylint: disable = redefined-builtin
-
 import datetime as dt
 import json
 from copy import deepcopy
 from dataclasses import asdict, dataclass
 from http import HTTPStatus
 from time import sleep
-from typing import List, Optional, Set
+from typing import Optional
 from urllib.parse import urljoin
 
 import requests
@@ -49,7 +47,7 @@ logger = get_extension_logger(__name__)
 class R2Z2TooManyRequestsError(Exception):
     """ZKB R2Z2 API has returned 429 Too Many Requests HTTP status code."""
 
-    def __init__(self, retry_at: dt.datetime, is_original: bool = True):
+    def __init__(self, retry_at: dt.datetime, is_original: bool = True):  # noqa: D107
         self.retry_at = retry_at
         self.is_original = is_original
 
@@ -57,7 +55,7 @@ class R2Z2TooManyRequestsError(Exception):
 class R2Z2Error(Exception):
     """An error occurred while trying to fetch killmails from R2Z2."""
 
-    def __init__(self, error: str):
+    def __init__(self, error: str):  # noqa: D107
         self.error = error
 
 
@@ -84,53 +82,53 @@ class _KillmailCharacter(_KillmailBase):
         "ship_type_id",
     ]
 
-    character_id: Optional[int] = None
-    corporation_id: Optional[int] = None
-    alliance_id: Optional[int] = None
-    faction_id: Optional[int] = None
-    ship_type_id: Optional[int] = None
+    character_id: int | None = None
+    corporation_id: int | None = None
+    alliance_id: int | None = None
+    faction_id: int | None = None
+    ship_type_id: int | None = None
 
 
 @dataclass
 class KillmailVictim(_KillmailCharacter):
     """A victim on a killmail."""
 
-    damage_taken: Optional[int] = None
+    damage_taken: int | None = None
 
 
 @dataclass
 class KillmailAttacker(_KillmailCharacter):
     """An attacker on a killmail."""
 
-    ENTITY_PROPS = _KillmailCharacter.ENTITY_PROPS + ["weapon_type_id"]
+    ENTITY_PROPS = [*_KillmailCharacter.ENTITY_PROPS, "weapon_type_id"]
 
-    damage_done: Optional[int] = None
-    is_final_blow: Optional[bool] = None
-    security_status: Optional[float] = None
-    weapon_type_id: Optional[int] = None
+    damage_done: int | None = None
+    is_final_blow: bool | None = None
+    security_status: float | None = None
+    weapon_type_id: int | None = None
 
 
 @dataclass
 class KillmailPosition(_KillmailBase):
-    "A position for a killmail."
+    """A position for a killmail."""
 
-    x: Optional[float] = None
-    y: Optional[float] = None
-    z: Optional[float] = None
+    x: float | None = None
+    y: float | None = None
+    z: float | None = None
 
 
 @dataclass
 class KillmailZkb(_KillmailBase):
     """A ZKB entry for a killmail."""
 
-    location_id: Optional[int] = None
-    hash: Optional[str] = None
-    fitted_value: Optional[float] = None
-    total_value: Optional[float] = None
-    points: Optional[int] = None
-    is_npc: Optional[bool] = None
-    is_solo: Optional[bool] = None
-    is_awox: Optional[bool] = None
+    location_id: int | None = None
+    hash: str | None = None
+    fitted_value: float | None = None
+    total_value: float | None = None
+    points: int | None = None
+    is_npc: bool | None = None
+    is_solo: bool | None = None
+    is_awox: bool | None = None
 
 
 @dataclass(eq=True, frozen=True)
@@ -143,8 +141,8 @@ class _EntityCount:
 
     id: int
     category: str
-    name: Optional[str] = None
-    count: Optional[int] = None
+    name: str | None = None
+    count: int | None = None
 
     @property
     def is_alliance(self) -> bool:
@@ -162,11 +160,11 @@ class TrackerInfo(_KillmailBase):
     """A tracker info."""
 
     tracker_pk: int
-    jumps: Optional[int] = None
-    distance: Optional[float] = None
-    main_org: Optional[_EntityCount] = None
-    main_ship_group: Optional[_EntityCount] = None
-    matching_ship_type_ids: Optional[List[int]] = None
+    jumps: int | None = None
+    distance: float | None = None
+    main_org: _EntityCount | None = None
+    main_ship_group: _EntityCount | None = None
+    matching_ship_type_ids: list[int] | None = None
 
 
 @dataclass
@@ -178,38 +176,38 @@ class Killmail(_KillmailBase):
     id: int
     time: dt.datetime
     victim: KillmailVictim
-    attackers: List[KillmailAttacker]
+    attackers: list[KillmailAttacker]
     position: KillmailPosition
     zkb: KillmailZkb
-    solar_system_id: Optional[int] = None
-    moon_id: Optional[int] = None
-    war_id: Optional[int] = None
-    tracker_info: Optional[TrackerInfo] = None
+    solar_system_id: int | None = None
+    moon_id: int | None = None
+    war_id: int | None = None
+    tracker_info: TrackerInfo | None = None
 
     def __repr__(self):
         return f"{type(self).__name__}(id={self.id})"
 
-    def attackers_distinct_alliance_ids(self) -> Set[int]:
+    def attackers_distinct_alliance_ids(self) -> set[int]:
         """Return distinct alliance IDs of all attackers."""
         return {obj.alliance_id for obj in self.attackers if obj.alliance_id}
 
-    def attackers_distinct_corporation_ids(self) -> Set[int]:
+    def attackers_distinct_corporation_ids(self) -> set[int]:
         """Return distinct corporation IDs of all attackers."""
         return {obj.corporation_id for obj in self.attackers if obj.corporation_id}
 
-    def attackers_distinct_character_ids(self) -> Set[int]:
+    def attackers_distinct_character_ids(self) -> set[int]:
         """Return distinct character IDs of all attackers."""
         return {obj.character_id for obj in self.attackers if obj.character_id}
 
-    def attackers_distinct_faction_ids(self) -> Set[int]:
+    def attackers_distinct_faction_ids(self) -> set[int]:
         """Return distinct faction IDs of all attackers."""
         return {obj.faction_id for obj in self.attackers if obj.faction_id}
 
-    def attackers_ship_type_ids(self) -> List[int]:
+    def attackers_ship_type_ids(self) -> list[int]:
         """Returns ship type IDs of all attackers with duplicates."""
         return [obj.ship_type_id for obj in self.attackers if obj.ship_type_id]
 
-    def attackers_weapon_type_ids(self) -> List[int]:
+    def attackers_weapon_type_ids(self) -> list[int]:
         """Returns weapon type IDs of all attackers with duplicates."""
         return [obj.weapon_type_id for obj in self.attackers if obj.weapon_type_id]
 
@@ -217,7 +215,7 @@ class Killmail(_KillmailBase):
         """Report whether this killmail is a war kill."""
         return self.war_id is not None
 
-    def entity_ids(self) -> Set[int]:
+    def entity_ids(self) -> set[int]:
         """Return distinct IDs of all entities (excluding None)."""
         ids = {
             self.victim.character_id,
@@ -241,7 +239,7 @@ class Killmail(_KillmailBase):
         ids.discard(None)
         return ids  # type: ignore
 
-    def ship_type_distinct_ids(self) -> Set[int]:
+    def ship_type_distinct_ids(self) -> set[int]:
         """Return distinct ship type IDs of all entities that are not None."""
         ids = set(self.attackers_ship_type_ids())
         ship_type_id = self.victim.ship_type_id if self.victim else None
@@ -249,7 +247,7 @@ class Killmail(_KillmailBase):
             ids.add(ship_type_id)
         return ids
 
-    def attacker_final_blow(self) -> Optional[KillmailAttacker]:
+    def attacker_final_blow(self) -> KillmailAttacker | None:
         """Returns the attacker with the final blow or None if not found."""
         for attacker in self.attackers:
             if attacker.is_final_blow:
@@ -275,9 +273,10 @@ class Killmail(_KillmailBase):
     def clone_with_tracker_info(
         self,
         tracker_pk,
-        jumps: Optional[int] = None,
-        distance: Optional[float] = None,
-        matching_ship_type_ids: Optional[List[int]] = None,
+        *,
+        jumps: int | None = None,
+        distance: float | None = None,
+        matching_ship_type_ids: list[int] | None = None,
         minimum_count: int = _MAIN_MINIMUM_COUNT,
         minimum_share: float = _MAIN_MINIMUM_SHARE,
     ) -> "Killmail":
@@ -301,7 +300,7 @@ class Killmail(_KillmailBase):
         self,
         minimum_count: int,
         minimum_share: float,
-    ) -> Optional[_EntityCount]:
+    ) -> _EntityCount | None:
         """Return the main attacker group with count."""
 
         ships_type_ids = self.attackers_ship_type_ids()
@@ -344,7 +343,7 @@ class Killmail(_KillmailBase):
         self,
         minimum_count: int,
         minimum_share: float,
-    ) -> Optional[_EntityCount]:
+    ) -> _EntityCount | None:
         """Return the main attacker group with count."""
         org_items = []
         for attacker in self.attackers:
@@ -411,7 +410,7 @@ class Killmail(_KillmailBase):
         try:
             return from_dict(data_class=Killmail, data=data)
         except DaciteError as ex:
-            logger.error("Failed to convert dict to %s", type(cls), exc_info=True)
+            logger.exception("Failed to convert dict to %s", type(cls))
             raise ex
 
     @classmethod
@@ -452,7 +451,7 @@ class Killmail(_KillmailBase):
         position = KillmailPosition()
         if victim_data := killmail_data["victim"]:
             params = {}
-            for prop in KillmailVictim.ENTITY_PROPS + ["damage_taken"]:
+            for prop in [*KillmailVictim.ENTITY_PROPS, "damage_taken"]:
                 if prop in victim_data:
                     params[prop] = victim_data[prop]
 
@@ -469,12 +468,13 @@ class Killmail(_KillmailBase):
         return victim, position
 
     @classmethod
-    def _extract_attackers(cls, killmail_data: dict) -> List[KillmailAttacker]:
+    def _extract_attackers(cls, killmail_data: dict) -> list[KillmailAttacker]:
         attackers = []
         attacker_data: dict
         for attacker_data in killmail_data.get("attackers", []):
             params = {}
-            for prop in KillmailAttacker.ENTITY_PROPS + [
+            for prop in [
+                *KillmailAttacker.ENTITY_PROPS,
                 "damage_done",
                 "security_status",
             ]:

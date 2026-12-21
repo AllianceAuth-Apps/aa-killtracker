@@ -1,3 +1,5 @@
+"""Preload EVE data from ESI."""
+
 import logging
 
 from django.core.management import call_command
@@ -9,10 +11,10 @@ from killtracker.constants import EveCategoryId, EveGroupId
 logger = logging.getLogger(__name__)
 
 
-class Command(BaseCommand):
+class Command(BaseCommand):  # noqa: D101
     help = "Preloads data required for this app from ESI"
 
-    def handle(self, *args, **options):
+    def handle(self, *args, **options):  # noqa: D102
         call_command(
             "eveuniverse_load_types",
             __title__,

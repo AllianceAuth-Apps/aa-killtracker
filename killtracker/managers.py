@@ -1,9 +1,7 @@
 """Managers for killtracker."""
 
-# pylint: disable = missing-class-docstring
-
 from datetime import timedelta
-from typing import Any, Dict, Tuple
+from typing import Any
 
 from django.db import models, transaction
 from django.utils.timezone import now
@@ -32,8 +30,8 @@ class EveKillmailQuerySet(models.QuerySet):
         return EveEntity.objects.filter(id__in=entity_ids, name="").update_from_esi()  # type: ignore
 
 
-class EveKillmailBaseManager(models.Manager):
-    def delete_stale(self) -> Tuple[int, Dict[str, int]]:
+class EveKillmailBaseManager(models.Manager):  # noqa: D101
+    def delete_stale(self) -> tuple[int, dict[str, int]]:
         """deletes all stale killmail"""
         if KILLTRACKER_PURGE_KILLMAILS_AFTER_DAYS > 0:
             deadline = now() - timedelta(days=KILLTRACKER_PURGE_KILLMAILS_AFTER_DAYS)
@@ -72,12 +70,10 @@ class EveKillmailBaseManager(models.Manager):
             attacker_objs = []
             for attacker in killmail.attackers:
                 params = {
-                    **{
-                        "killmail": eve_killmail,
-                        "damage_done": attacker.damage_done,
-                        "security_status": attacker.security_status,
-                        "is_final_blow": attacker.is_final_blow,
-                    },
+                    "killmail": eve_killmail,
+                    "damage_done": attacker.damage_done,
+                    "security_status": attacker.security_status,
+                    "is_final_blow": attacker.is_final_blow,
                     **self._create_args_for_entities(attacker),
                 }
                 attacker_objs.append(EveKillmailAttacker(**params))
@@ -96,7 +92,7 @@ class EveKillmailBaseManager(models.Manager):
                 args[field], _ = EveEntity.objects.get_or_create(id=entity_id)
         return args
 
-    def update_or_create_from_killmail(self, killmail: Killmail) -> Tuple[Any, bool]:
+    def update_or_create_from_killmail(self, killmail: Killmail) -> tuple[Any, bool]:
         """Update or create new EveKillmail from a Killmail object."""
         with transaction.atomic():
             try:
@@ -112,9 +108,9 @@ class EveKillmailBaseManager(models.Manager):
 EveKillmailManager = EveKillmailBaseManager.from_queryset(EveKillmailQuerySet)
 
 
-class TrackerManager(ObjectCacheMixin, models.Manager):
+class TrackerManager(ObjectCacheMixin, models.Manager):  # noqa: D101
     pass
 
 
-class WebhookManager(ObjectCacheMixin, models.Manager):
+class WebhookManager(ObjectCacheMixin, models.Manager):  # noqa: D101
     pass

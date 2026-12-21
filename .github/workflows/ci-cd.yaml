@@ -17,33 +17,9 @@ jobs:
       - name: Run pre-commit
         uses: pre-commit/action@v3.0.1
 
-  pylint:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-
-      - name: Install redis
-        uses: shogo82148/actions-setup-redis@v1
-        with:
-          redis-version: latest
-
-      - name: Verify that redis is up
-        run: redis-cli ping
-
-      - name: Run Pylint
-        run: |
-          pip install tox
-          tox -e pylint
-
   test:
     runs-on: ubuntu-latest
-    needs: [pre-commit, pylint]
+    needs: [pre-commit]
     strategy:
       matrix:
         django-version: ["42", "52"]

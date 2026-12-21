@@ -73,7 +73,7 @@ def run_killtracker(self: Task) -> int:
             logger.warning(
                 "Killtracker has been baned from ZKB API for %f seconds", seconds
             )
-            raise self.retry(countdown=seconds, exc=exc)
+            raise self.retry(countdown=seconds, exc=exc) from exc
 
         if not km:
             break
@@ -170,7 +170,7 @@ def generate_killmail_message(self: Task, tracker_pk: int, killmail_id: int) -> 
             max_retries=KILLTRACKER_GENERATE_MESSAGE_MAX_RETRIES,
             retry_backoff=KILLTRACKER_GENERATE_MESSAGE_RETRY_COUNTDOWN,
             exc=exc,
-        )
+        ) from exc
 
     send_messages_to_webhook.delay(webhook_pk=tracker.webhook.pk)
     logger.info("%s: Added message from killmail %s to send queue", tracker, km.id)
@@ -248,7 +248,7 @@ def send_messages_to_webhook(self: Task, webhook_pk: int) -> None:
                 webhook,
                 exc.retry_at,
             )
-            raise self.retry(eta=exc.retry_at, exc=exc)
+            raise self.retry(eta=exc.retry_at, exc=exc) from exc
 
         except HTTPError as exc:
             webhook.enqueue_message(message, is_error=True)

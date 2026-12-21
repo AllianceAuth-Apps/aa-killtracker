@@ -1,7 +1,5 @@
 """Killmail models for killtracker."""
 
-from typing import Set
-
 from django.db import models
 from eveuniverse.models import EveEntity
 
@@ -59,7 +57,7 @@ class _EveKillmailCharacter(models.Model):
     class Meta:
         abstract = True
 
-    def entity_ids(self) -> Set[int]:
+    def entity_ids(self) -> set[int]:
         """IDs of all entity objects."""
         ids = {
             self.character_id,  # type: ignore
@@ -113,7 +111,7 @@ class EveKillmail(_EveKillmailCharacter):
         qs = EveEntity.objects.filter(id__in=self.entity_ids(), name="")
         qs.update_from_esi()  # type: ignore
 
-    def entity_ids(self) -> Set[int]:
+    def entity_ids(self) -> set[int]:
         """IDs of all entity objects."""
         ids = super().entity_ids() | {self.solar_system_id}  # type: ignore
         for attacker in self.attackers.all():  # type: ignore
@@ -153,7 +151,7 @@ class EveKillmailAttacker(_EveKillmailCharacter):
             return str(self.faction)
         return f"PK:{self.pk}"
 
-    def entity_ids(self) -> Set[int]:
+    def entity_ids(self) -> set[int]:
         """IDs of all entity objects."""
         ids = super().entity_ids()
         if self.weapon_type:

@@ -6,7 +6,7 @@ from celery.app import trace
 # set the default Django settings module for the 'celery' program.
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "testauth.settings.local")
 
-from django.conf import settings  # noqa
+from django.conf import settings
 
 app = Celery("testauth")
 

@@ -33,10 +33,7 @@ def is_shutting_down(task: Task) -> bool:
         logger.warning("Failed to retrieve hostname: %s", task)
         return False
 
-    if cache.get(_make_key(hostname)) is None:
-        return False
-
-    return True
+    return cache.get(_make_key(hostname)) is not None
 
 
 def _make_key(hostname: str) -> str:

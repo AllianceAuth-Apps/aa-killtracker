@@ -1,15 +1,12 @@
 """Admin site for killtracker."""
 
-# pylint: disable = missing-class-docstring, missing-function-docstring
-
-
 from django.contrib import admin
 from django.db.models import QuerySet
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
 from django.utils.safestring import mark_safe
 
-from allianceauth import NAME as site_header
+from allianceauth import NAME as SITE_HEADER
 
 from killtracker import tasks
 from killtracker.core import zkb
@@ -261,7 +258,7 @@ class TrackerAdmin(admin.ModelAdmin):
         html = (
             f'<input type="color" value="{obj.color}" disabled>' if obj.color else "-"
         )
-        return mark_safe(html)
+        return mark_safe(html)  # noqa: S308
 
     def _pings(self, obj):
         parts = [f"@{group.name}" for group in obj.ping_groups.all()]
@@ -312,7 +309,7 @@ class TrackerAdmin(admin.ModelAdmin):
             ("require_war_kills", self._add_to_clauses_1),
         ]:
             func(clauses, obj, field)
-        return mark_safe("<br>".join(clauses)) if clauses else None
+        return mark_safe("<br>".join(clauses)) if clauses else None  # noqa: S308
 
     def _add_to_clauses_1(self, clauses, obj, field_name):
         field = getattr(obj, field_name)
@@ -328,7 +325,7 @@ class TrackerAdmin(admin.ModelAdmin):
         clauses.append(f"{field_nice_display(field)} = {text}")
 
     @admin.action(description="Reset color for selected trackers")
-    def reset_color(self, request, queryset):
+    def reset_color(self, request, queryset):  # noqa: ARG002
         queryset.update(color="")
 
     @admin.action(description="Enable selected trackers")
@@ -384,7 +381,7 @@ class TrackerAdmin(admin.ModelAdmin):
             "admin/killtracker/tracker/killmail_test.html",
             {
                 "title": "Run Test Killmail for Trackers",
-                "site_header": site_header,
+                "site_header": SITE_HEADER,
                 "cl": {"opts": Tracker._meta},
                 "form": form,
                 "queryset": queryset.order_by("name"),

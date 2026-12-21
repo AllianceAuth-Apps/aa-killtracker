@@ -1,4 +1,3 @@
-# flake8: noqa
 """this generated the list of current tracker conditions for the documentation"""
 
 # init and setup django project
@@ -10,13 +9,13 @@ currentdir = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentfram
 myauth_dir = os.path.dirname(os.path.dirname(os.path.dirname(currentdir))) + "/myauth"
 sys.path.insert(0, myauth_dir)
 
-import django
+import django  # noqa: E402
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "myauth.settings.local")
 django.setup()
 
 # normal includes
-from killtracker.models import Tracker
+from killtracker.models import Tracker  # noqa: E402
 
 my_fields = [
     f
@@ -26,4 +25,4 @@ my_fields = [
 
 for field in my_fields:
     field_name = field.name.replace("_", " ")
-    print(f"{field_name}|{field.help_text}")
+    print(f"{field_name}|{field.help_text}")  # noqa: T201

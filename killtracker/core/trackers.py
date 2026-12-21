@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 import dhooks_lite
 import requests
@@ -29,8 +29,8 @@ logger = get_extension_logger(__name__)
 
 
 def create_discord_message_from_killmail(
-    tracker: Tracker, killmail: Killmail, intro_text: Optional[str] = None
-) -> "DiscordMessage":
+    tracker: Tracker, killmail: Killmail, intro_text: str | None = None
+) -> DiscordMessage:
     """Creates a Discord message from a Killmail and returns it."""
     m = DiscordMessage(
         killmail_id=killmail.id,
@@ -75,7 +75,7 @@ class _VictimInfo:
     ship_type_icon_url: str
 
 
-def _create_content(tracker: Tracker, intro_text: Optional[str] = None) -> str:
+def _create_content(tracker: Tracker, intro_text: str | None = None) -> str:
     """Create content for Discord message for a killmail."""
 
     from killtracker.models import Tracker
@@ -89,7 +89,7 @@ def _create_content(tracker: Tracker, intro_text: Optional[str] = None) -> str:
 
     if tracker.ping_groups.exists():
         if "discord" in app_labels():
-            DiscordUser = _import_discord_user()
+            DiscordUser = _import_discord_user()  # noqa: N806
             for group in tracker.ping_groups.all():
                 try:
                     role = DiscordUser.objects.group_to_role(group)  # type: ignore
@@ -147,10 +147,7 @@ def _create_embed(tracker: Tracker, km: Killmail) -> dhooks_lite.Embed:
     victim = _calc_victim(tracker, km, resolver)
     description = _calc_description(tracker, km, resolver, main_org, victim)
     description = (
-        f"{description}"
-        f"{main_ship_group_text}"
-        f"{tracked_ship_types_text}"
-        f"{distance_text}"
+        f"{description}{main_ship_group_text}{tracked_ship_types_text}{distance_text}"
     )
 
     title = _calc_title(km, resolver, main_org, victim)
