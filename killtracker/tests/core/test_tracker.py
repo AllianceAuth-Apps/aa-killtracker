@@ -1,4 +1,9 @@
+from unittest.mock import patch
+
 import dhooks_lite
+
+from eveuniverse.models import EveEntity
+from eveuniverse.tests.testdata.factories_2 import EveTypeFactory
 
 from app_utils.testing import NoSocketsTestCase
 
@@ -88,6 +93,62 @@ class TestCreateEmbed(NoSocketsTestCase):
         embed = _create_embed(tracker, km)
         # then
         self.assertIsInstance(embed, dhooks_lite.Embed)
+
+
+@patch.object(EveEntity.objects, "update_from_esi_by_id", lambda ids: 0)
+class TestCreateEmbedTrackedShipTypes(NoSocketsTestCase):
+    """Entity names from ESI are patched to stay unresolved, as in issue #31."""
+
+    def test_should_show_names_from_eve_types(self):
+        # given
+        tracker = TrackerFactory()
+        laelaps = EveTypeFactory(name="Laelaps")
+        bestla = EveTypeFactory(name="Bestla")
+        km = KillmailFactory().clone_with_tracker_info(
+            tracker.pk, matching_ship_type_ids=[laelaps.id, bestla.id]
+        )
+        # when
+        embed = _create_embed(tracker, km)
+        # then
+        self.assertIn(
+            "Tracked ship types involved: **Bestla**, **Laelaps**", embed.description
+        )
+
+    def test_should_drop_types_without_name(self):
+        # given
+        tracker = TrackerFactory()
+        laelaps = EveTypeFactory(name="Laelaps")
+        km = KillmailFactory().clone_with_tracker_info(
+            tracker.pk, matching_ship_type_ids=[laelaps.id, 987654321]
+        )
+        # when
+        embed = _create_embed(tracker, km)
+        # then
+        self.assertIn("Tracked ship types involved: **Laelaps**", embed.description)
+        self.assertNotIn("****", embed.description)
+
+    def test_should_fall_back_to_entity_name_when_eve_type_is_missing(self):
+        # given
+        tracker = TrackerFactory()
+        ship_type = EveEntityInventoryTypeFactory(name="Bestla")
+        km = KillmailFactory(
+            attackers=[KillmailAttackerFactory(ship_type_id=ship_type.id)]
+        ).clone_with_tracker_info(tracker.pk, matching_ship_type_ids=[ship_type.id])
+        # when
+        embed = _create_embed(tracker, km)
+        # then
+        self.assertIn("Tracked ship types involved: **Bestla**", embed.description)
+
+    def test_should_omit_line_when_no_type_has_a_name(self):
+        # given
+        tracker = TrackerFactory()
+        km = KillmailFactory().clone_with_tracker_info(
+            tracker.pk, matching_ship_type_ids=[987654321]
+        )
+        # when
+        embed = _create_embed(tracker, km)
+        # then
+        self.assertNotIn("Tracked ship types", embed.description)
 
 
 class TestDiscordMessageFromKillmail(NoSocketsTestCase):

@@ -9,7 +9,7 @@ import dhooks_lite
 import requests
 
 from eveuniverse.helpers import EveEntityNameResolver
-from eveuniverse.models import EveEntity, EveSolarSystem
+from eveuniverse.models import EveEntity, EveSolarSystem, EveType
 
 from allianceauth.eveonline.evelinks import dotlan, eveimageserver, zkillboard
 from allianceauth.services.hooks import get_extension_logger
@@ -397,9 +397,18 @@ def _calc_tracked_ship_types(
     if not matching_ship_type_ids:
         return ""
 
-    ship_types_text = "**, **".join(
-        sorted([resolver.to_name(type_id) for type_id in matching_ship_type_ids])
+    type_names = dict(
+        EveType.objects.filter(id__in=matching_ship_type_ids).values_list("id", "name")
     )
+    names = {
+        type_names.get(type_id) or resolver.to_name(type_id)
+        for type_id in matching_ship_type_ids
+    }
+    names.discard("")
+    if not names:
+        return ""
+
+    ship_types_text = "**, **".join(sorted(names))
     return f"\nTracked ship types involved: **{ship_types_text}**"
 
 
