@@ -35,7 +35,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["coverage", "factory_boy", "pook>=2.2", "django-webtest"]
+test = ["coverage", "factory_boy>=3.3,<4", "pook>=2.2", "django-webtest"]
 
 [project.urls]
 Home = "https://github.com/AllianceAuth-Apps/aa-killtracker"
