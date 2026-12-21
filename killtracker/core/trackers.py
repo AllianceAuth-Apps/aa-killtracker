@@ -9,7 +9,7 @@ import dhooks_lite
 import requests
 
 from eveuniverse.helpers import EveEntityNameResolver
-from eveuniverse.models import EveEntity, EveSolarSystem
+from eveuniverse.models import EveEntity, EveSolarSystem, EveType
 
 from allianceauth.eveonline.evelinks import dotlan, eveimageserver, zkillboard
 from allianceauth.services.hooks import get_extension_logger
@@ -24,8 +24,26 @@ if TYPE_CHECKING:
     from killtracker.models import Tracker
 
 _ICON_SIZE = 128
+_MAX_TRACKED_SHIP_TYPES = 7  # keeps the embed short and within Discord's limits
 
 logger = get_extension_logger(__name__)
+
+
+def _name_or_unknown(
+    resolver: EveEntityNameResolver, entity_id: int, placeholder: str = "Unknown"
+) -> str:
+    """Return a placeholder for names that could not be resolved from ESI."""
+    return resolver.to_name(entity_id) or placeholder
+
+
+def _ship_type_name(resolver: EveEntityNameResolver, type_id: int) -> str:
+    """Return the name of a ship type.
+
+    Prefers the locally stored EveType name,
+    because EveEntity names can fail to resolve from ESI.
+    """
+    name = EveType.objects.filter(id=type_id).values_list("name", flat=True).first()
+    return name or _name_or_unknown(resolver, type_id)
 
 
 def create_discord_message_from_killmail(
@@ -144,13 +162,16 @@ def _create_embed(tracker: Tracker, km: Killmail) -> dhooks_lite.Embed:
         main_ship_group_text = _calc_main_ship_group(km.tracker_info)
         tracked_ship_types_text = _calc_tracked_ship_types(km.tracker_info, resolver)
 
+    solar_system = _fetch_solar_system(km)
     victim = _calc_victim(tracker, km, resolver)
-    description = _calc_description(tracker, km, resolver, main_org, victim)
+    description = _calc_description(
+        tracker, km, resolver, main_org, victim, solar_system=solar_system
+    )
     description = (
         f"{description}{main_ship_group_text}{tracked_ship_types_text}{distance_text}"
     )
 
-    title = _calc_title(km, resolver, main_org, victim)
+    title = _calc_title(main_org, victim, solar_system)
     thumbnail_url = _calc_thumbnail_url(victim, main_org)
 
     author = _calc_author(victim)
@@ -189,8 +210,10 @@ def _calc_description(
     resolver: EveEntityNameResolver,
     main_org: _MainOrgInfo,
     victim: _VictimInfo,
+    *,
+    solar_system: EveSolarSystem | None,
 ):
-    solar_system_text = _calc_solar_system(tracker, km)
+    solar_system_text = _calc_solar_system(tracker, solar_system)
     total_value = humanize_value(km.zkb.total_value) if km.zkb.total_value else "?"
     final_attacker = _calc_final_attacker(tracker, km, resolver)
     war_kill = " This is a war kill." if km.is_war_kill() else ""
@@ -211,13 +234,17 @@ def _calc_victim(
     tracker: Tracker, killmail: Killmail, resolver: EveEntityNameResolver
 ) -> _VictimInfo:
     if killmail.victim.alliance_id:
-        victim_organization = resolver.to_name(killmail.victim.alliance_id)
+        victim_organization = _name_or_unknown(
+            resolver, killmail.victim.alliance_id, "Unknown alliance"
+        )
         victim_org_url = zkillboard.alliance_url(killmail.victim.alliance_id)
         victim_org_icon_url = eveimageserver.alliance_logo_url(
             killmail.victim.alliance_id, size=_ICON_SIZE
         )
     elif killmail.victim.corporation_id:
-        victim_organization = resolver.to_name(killmail.victim.corporation_id)
+        victim_organization = _name_or_unknown(
+            resolver, killmail.victim.corporation_id, "Unknown corporation"
+        )
         victim_org_url = zkillboard.corporation_url(killmail.victim.corporation_id)
         victim_org_icon_url = eveimageserver.corporation_logo_url(
             killmail.victim.corporation_id, size=_ICON_SIZE
@@ -249,7 +276,7 @@ def _calc_victim(
     except AttributeError:
         ship_type_id = None
 
-    ship_type = resolver.to_name(ship_type_id) if ship_type_id else ""
+    ship_type = _ship_type_name(resolver, ship_type_id) if ship_type_id else ""
 
     ship_type_icon_url = (
         eveimageserver.type_icon_url(ship_type_id, size=_ICON_SIZE)
@@ -298,7 +325,10 @@ def _calc_final_attacker(
     elif final_attacker.corporation_id:
         final_attacker_str = f"{final_attacker_corporation_zkb_link}"
     elif final_attacker.faction_id:
-        final_attacker_str = f"**{resolver.to_name(final_attacker.faction_id)}**"
+        faction_name = _name_or_unknown(
+            resolver, final_attacker.faction_id, "Unknown faction"
+        )
+        final_attacker_str = f"**{faction_name}**"
     else:
         final_attacker_str = "(Unknown final_attacker)"
 
@@ -307,18 +337,25 @@ def _calc_final_attacker(
     except AttributeError:
         ship_type_id = None
 
-    ship_type = resolver.to_name(ship_type_id) if ship_type_id else ""
+    ship_type = _ship_type_name(resolver, ship_type_id) if ship_type_id else ""
 
     return _FinalAttackerInfo(name=final_attacker_str, ship_type=ship_type)
 
 
-def _calc_solar_system(tracker: Tracker, killmail: Killmail):
+def _fetch_solar_system(killmail: Killmail) -> EveSolarSystem | None:
     if not killmail.solar_system_id:
-        return ""
+        return None
 
     solar_system, _ = EveSolarSystem.objects.get_or_create_esi(  # type: ignore
         id=killmail.solar_system_id
     )
+    return solar_system
+
+
+def _calc_solar_system(tracker: Tracker, solar_system: EveSolarSystem | None):
+    if not solar_system:
+        return ""
+
     solar_system_link = tracker.webhook.create_message_link(
         name=solar_system.name, url=dotlan.solar_system_url(solar_system.name)
     )
@@ -357,13 +394,18 @@ def _calc_main_group(
 ):
     main_org_entity = tracker_info.main_org
     if main_org_entity:
-        main_org_name = resolver.to_name(main_org_entity.id)
         if main_org_entity.is_corporation:
+            main_org_name = _name_or_unknown(
+                resolver, main_org_entity.id, "Unknown corporation"
+            )
             main_org_link = _corporation_zkb_link(tracker, main_org_entity.id, resolver)
             main_org_icon_url = eveimageserver.corporation_logo_url(
                 main_org_entity.id, size=_ICON_SIZE
             )
         else:
+            main_org_name = _name_or_unknown(
+                resolver, main_org_entity.id, "Unknown alliance"
+            )
             main_org_link = _alliance_zkb_link(tracker, main_org_entity.id, resolver)
             main_org_icon_url = eveimageserver.alliance_logo_url(
                 main_org_entity.id, size=_ICON_SIZE
@@ -397,10 +439,23 @@ def _calc_tracked_ship_types(
     if not matching_ship_type_ids:
         return ""
 
-    ship_types_text = "**, **".join(
-        sorted([resolver.to_name(type_id) for type_id in matching_ship_type_ids])
+    type_names = dict(
+        EveType.objects.filter(id__in=matching_ship_type_ids).values_list("id", "name")
     )
-    return f"\nTracked ship types involved: **{ship_types_text}**"
+    names = {
+        type_names.get(type_id) or resolver.to_name(type_id)
+        for type_id in matching_ship_type_ids
+    }
+    names.discard("")
+    if not names:
+        return ""
+
+    sorted_names = sorted(names)
+    shown_names = sorted_names[:_MAX_TRACKED_SHIP_TYPES]
+    ship_types_text = "**, **".join(shown_names)
+    more_count = len(sorted_names) - len(shown_names)
+    more_text = f" and {more_count} more" if more_count else ""
+    return f"\nTracked ship types involved: **{ship_types_text}**{more_text}"
 
 
 def _calc_thumbnail_url(victim: _VictimInfo, main_org: _MainOrgInfo):
@@ -411,14 +466,11 @@ def _calc_thumbnail_url(victim: _VictimInfo, main_org: _MainOrgInfo):
 
 
 def _calc_title(
-    killmail: Killmail,
-    resolver: EveEntityNameResolver,
     main_org: _MainOrgInfo,
     victim: _VictimInfo,
+    solar_system: EveSolarSystem | None,
 ):
-    solar_system_name = (
-        resolver.to_name(killmail.solar_system_id) if killmail.solar_system_id else ""
-    )
+    solar_system_name = solar_system.name if solar_system else ""
 
     if main_org.show_as_fleet_kill:
         return f"{solar_system_name} | {main_org.name} | Fleetkill"
@@ -430,7 +482,8 @@ def _character_zkb_link(
     tracker: Tracker, entity_id: int, resolver: EveEntityNameResolver
 ) -> str:
     return tracker.webhook.create_message_link(
-        name=resolver.to_name(entity_id), url=zkillboard.character_url(entity_id)
+        name=_name_or_unknown(resolver, entity_id, "Unknown character"),
+        url=zkillboard.character_url(entity_id),
     )
 
 
@@ -438,7 +491,8 @@ def _corporation_zkb_link(
     tracker: Tracker, entity_id: int, resolver: EveEntityNameResolver
 ) -> str:
     return tracker.webhook.create_message_link(
-        name=resolver.to_name(entity_id), url=zkillboard.corporation_url(entity_id)
+        name=_name_or_unknown(resolver, entity_id, "Unknown corporation"),
+        url=zkillboard.corporation_url(entity_id),
     )
 
 
@@ -446,5 +500,6 @@ def _alliance_zkb_link(
     tracker: Tracker, entity_id: int, resolver: EveEntityNameResolver
 ) -> str:
     return tracker.webhook.create_message_link(
-        name=resolver.to_name(entity_id), url=zkillboard.alliance_url(entity_id)
+        name=_name_or_unknown(resolver, entity_id, "Unknown alliance"),
+        url=zkillboard.alliance_url(entity_id),
     )
