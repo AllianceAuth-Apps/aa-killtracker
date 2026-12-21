@@ -2,9 +2,10 @@ from unittest.mock import patch
 
 import dhooks_lite
 
-from eveuniverse.models import EveEntity
+from eveuniverse.models import EveEntity, EveSolarSystem
 from eveuniverse.tests.testdata.factories_2 import EveTypeFactory
 
+from allianceauth.eveonline.evelinks import zkillboard
 from app_utils.testing import NoSocketsTestCase
 
 from killtracker.core.trackers import (
@@ -149,6 +150,106 @@ class TestCreateEmbedTrackedShipTypes(NoSocketsTestCase):
         embed = _create_embed(tracker, km)
         # then
         self.assertNotIn("Tracked ship types", embed.description)
+
+
+@patch.object(EveEntity.objects, "update_from_esi_by_id", lambda ids: 0)
+class TestCreateEmbedUnresolvedNames(NoSocketsTestCase):
+    """Entity names from ESI are patched to stay unresolved, as in issue #31."""
+
+    @staticmethod
+    def _unresolve_names(km):
+        EveEntity.objects.filter(id__in=km.entity_ids()).update(name="")
+
+    def test_should_show_placeholders_for_victim(self):
+        # given
+        tracker = TrackerFactory()
+        km = KillmailFactory()
+        self._unresolve_names(km)
+        # when
+        embed = _create_embed(tracker, km)
+        # then
+        character_url = zkillboard.character_url(km.victim.character_id)
+        corporation_url = zkillboard.corporation_url(km.victim.corporation_id)
+        self.assertIn(
+            f"[Unknown character]({character_url}) "
+            f"([Unknown corporation]({corporation_url})) "
+            "lost their **Unknown**",
+            embed.description,
+        )
+        self.assertEqual(embed.author.name, "Unknown alliance")
+
+    def test_should_show_placeholders_for_final_attacker(self):
+        # given
+        tracker = TrackerFactory()
+        km = KillmailFactory()
+        self._unresolve_names(km)
+        # when
+        embed = _create_embed(tracker, km)
+        # then
+        attacker = km.attacker_final_blow()
+        character_url = zkillboard.character_url(attacker.character_id)
+        corporation_url = zkillboard.corporation_url(attacker.corporation_id)
+        self.assertIn(
+            f"Final blow by [Unknown character]({character_url}) "
+            f"([Unknown corporation]({corporation_url})) "
+            "in a **Unknown**",
+            embed.description,
+        )
+
+    def test_should_show_placeholder_for_final_attacker_faction(self):
+        # given
+        tracker = TrackerFactory()
+        km = KillmailFactory(is_npc=True)
+        self._unresolve_names(km)
+        # when
+        embed = _create_embed(tracker, km)
+        # then
+        self.assertIn("Final blow by **Unknown faction**", embed.description)
+
+    def test_should_show_placeholder_for_main_group(self):
+        # given
+        tracker = TrackerFactory()
+        km = KillmailFactory()
+        alliance_id = km.attackers[0].alliance_id
+        km = km.clone_with_tracker_info(tracker.pk)
+        km.tracker_info.main_org = _EntityCount(
+            id=alliance_id, category=_EntityCount.CATEGORY_ALLIANCE, count=3
+        )
+        self._unresolve_names(km)
+        # when
+        embed = _create_embed(tracker, km)
+        # then
+        alliance_url = zkillboard.alliance_url(alliance_id)
+        self.assertIn(
+            f"Main group: [Unknown alliance]({alliance_url}) (3)", embed.description
+        )
+
+    def test_should_show_solar_system_name_and_placeholder_in_title(self):
+        # given
+        tracker = TrackerFactory()
+        km = KillmailFactory()
+        self._unresolve_names(km)
+        # when
+        embed = _create_embed(tracker, km)
+        # then
+        solar_system = EveSolarSystem.objects.get(id=km.solar_system_id)
+        self.assertEqual(embed.title, f"{solar_system.name} | Unknown | Killmail")
+
+    def test_should_show_ship_type_names_from_eve_types(self):
+        # given
+        tracker = TrackerFactory()
+        km = KillmailFactory()
+        victim_type = EveTypeFactory(id=km.victim.ship_type_id, name="Moa")
+        attacker_type = EveTypeFactory(
+            id=km.attacker_final_blow().ship_type_id, name="Laelaps"
+        )
+        self._unresolve_names(km)
+        # when
+        embed = _create_embed(tracker, km)
+        # then
+        self.assertIn(f"lost their **{victim_type.name}**", embed.description)
+        self.assertIn(f"in a **{attacker_type.name}**", embed.description)
+        self.assertIn(f"| {victim_type.name} | Killmail", embed.title)
 
 
 class TestDiscordMessageFromKillmail(NoSocketsTestCase):
