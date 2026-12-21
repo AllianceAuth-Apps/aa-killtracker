@@ -140,6 +140,35 @@ class TestCreateEmbedTrackedShipTypes(NoSocketsTestCase):
         # then
         self.assertIn("Tracked ship types involved: **Bestla**", embed.description)
 
+    def test_should_limit_shown_ship_types(self):
+        # given
+        tracker = TrackerFactory()
+        ship_types = [EveTypeFactory(name=f"Ship {i}") for i in range(9)]
+        km = KillmailFactory().clone_with_tracker_info(
+            tracker.pk, matching_ship_type_ids=[obj.id for obj in ship_types]
+        )
+        # when
+        embed = _create_embed(tracker, km)
+        # then
+        shown = "**, **".join(f"Ship {i}" for i in range(7))
+        self.assertIn(
+            f"Tracked ship types involved: **{shown}** and 2 more", embed.description
+        )
+
+    def test_should_show_all_ship_types_up_to_the_limit(self):
+        # given
+        tracker = TrackerFactory()
+        ship_types = [EveTypeFactory(name=f"Ship {i}") for i in range(7)]
+        km = KillmailFactory().clone_with_tracker_info(
+            tracker.pk, matching_ship_type_ids=[obj.id for obj in ship_types]
+        )
+        # when
+        embed = _create_embed(tracker, km)
+        # then
+        shown = "**, **".join(f"Ship {i}" for i in range(7))
+        self.assertIn(f"Tracked ship types involved: **{shown}**", embed.description)
+        self.assertNotRegex(embed.description, r"and \d+ more")
+
     def test_should_omit_line_when_no_type_has_a_name(self):
         # given
         tracker = TrackerFactory()

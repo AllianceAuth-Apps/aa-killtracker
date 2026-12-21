@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from killtracker.models import Tracker
 
 _ICON_SIZE = 128
+_MAX_TRACKED_SHIP_TYPES = 7  # keeps the embed short and within Discord's limits
 
 logger = get_extension_logger(__name__)
 
@@ -449,8 +450,12 @@ def _calc_tracked_ship_types(
     if not names:
         return ""
 
-    ship_types_text = "**, **".join(sorted(names))
-    return f"\nTracked ship types involved: **{ship_types_text}**"
+    sorted_names = sorted(names)
+    shown_names = sorted_names[:_MAX_TRACKED_SHIP_TYPES]
+    ship_types_text = "**, **".join(shown_names)
+    more_count = len(sorted_names) - len(shown_names)
+    more_text = f" and {more_count} more" if more_count else ""
+    return f"\nTracked ship types involved: **{ship_types_text}**{more_text}"
 
 
 def _calc_thumbnail_url(victim: _VictimInfo, main_org: _MainOrgInfo):
