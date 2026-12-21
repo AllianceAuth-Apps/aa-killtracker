@@ -577,7 +577,7 @@ class Tracker(models.Model):
             tracker_pk=self.pk,
             jumps=jumps,
             distance=distance,
-            matching_ship_type_ids=matching_ship_type_ids,
+            matching_ship_type_ids=sorted(set(matching_ship_type_ids)),
         )
         return killmail_new
 
@@ -789,8 +789,8 @@ class Tracker(models.Model):
             )
             is_matching = ship_types_matching_qs.exists()
             if is_matching:
-                matching_ship_type_ids = list(
-                    ship_types_matching_qs.values_list("id", flat=True)
+                matching_ship_type_ids += ship_types_matching_qs.values_list(
+                    "id", flat=True
                 )
 
         if is_matching and self.require_attackers_ship_types.exists():
@@ -803,8 +803,8 @@ class Tracker(models.Model):
             )
             is_matching = ship_types_matching_qs.exists()
             if is_matching:
-                matching_ship_type_ids = list(
-                    ship_types_matching_qs.values_list("id", flat=True)
+                matching_ship_type_ids += ship_types_matching_qs.values_list(
+                    "id", flat=True
                 )
 
         return is_matching, matching_ship_type_ids
@@ -879,8 +879,8 @@ class Tracker(models.Model):
             )
             is_matching = ship_types_matching_qs.exists()
             if is_matching:
-                matching_ship_type_ids = list(
-                    ship_types_matching_qs.values_list("id", flat=True)
+                matching_ship_type_ids += ship_types_matching_qs.values_list(
+                    "id", flat=True
                 )
 
         if is_matching and self.require_victim_ship_types.exists():
@@ -892,8 +892,8 @@ class Tracker(models.Model):
             )
             is_matching = ship_types_matching_qs.exists()
             if is_matching:
-                matching_ship_type_ids = list(
-                    ship_types_matching_qs.values_list("id", flat=True)
+                matching_ship_type_ids += ship_types_matching_qs.values_list(
+                    "id", flat=True
                 )
 
         return is_matching, matching_ship_type_ids

@@ -319,6 +319,46 @@ class TestTracker_ProcessKillmail_Types(NoSocketsTestCase):
         self.assertSetEqual(got, want)
         self.assertEqual(result[0].tracker_info.matching_ship_type_ids, [et.id])
 
+    def test_should_keep_matching_ship_types_from_attacker_and_victim_clauses(self):
+        # given
+        km = KillmailFactory(attacker_count=1)
+        victim_type = EveTypeFactory(id=km.victim.ship_type_id)
+        attacker_type = EveTypeFactory(id=km.attackers[0].ship_type_id)
+        tracker = TrackerFactory()
+        tracker.require_attackers_ship_types.add(attacker_type)
+        tracker.require_victim_ship_types.add(victim_type)
+
+        # when
+        result = _process_killmails(tracker, [km])
+
+        # then
+        self.assertEqual(_killmail_ids(result), {km.id})
+        self.assertCountEqual(
+            result[0].tracker_info.matching_ship_type_ids,
+            [attacker_type.id, victim_type.id],
+        )
+
+    def test_should_keep_matching_ship_types_from_attacker_group_and_type_clauses(
+        self,
+    ):
+        # given
+        km = KillmailFactory(attacker_count=2)
+        EveTypeFactory(id=km.victim.ship_type_id)
+        type_1 = EveTypeFactory(id=km.attackers[0].ship_type_id)
+        type_2 = EveTypeFactory(id=km.attackers[1].ship_type_id)
+        tracker = TrackerFactory()
+        tracker.require_attackers_ship_groups.add(type_1.eve_group)
+        tracker.require_attackers_ship_types.add(type_2)
+
+        # when
+        result = _process_killmails(tracker, [km])
+
+        # then
+        self.assertEqual(_killmail_ids(result), {km.id})
+        self.assertCountEqual(
+            result[0].tracker_info.matching_ship_type_ids, [type_1.id, type_2.id]
+        )
+
     def test_can_require_attackers_weapon_groups(self):
         km1 = KillmailFactory(attacker_count=1)
         km2 = KillmailFactory(attacker_count=1)
