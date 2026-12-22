@@ -1,4 +1,4 @@
-"""Track the killmails that matter to you on Discord."""
+"""Track the killmails that matter to you on Discord. Built for Alliance Auth."""
 
 default_app_config = "killtracker.apps.KillmailsConfig"
 
