@@ -109,13 +109,17 @@ def run_killtracker(self: Task) -> int:
 
 
 @shared_task(
+    bind=True,
     max_retries=None,
     base=QueueOnce,
     once={"keys": ["tracker_pk", "killmail_id"], "graceful": True},
 )
 @rate_limit_retry_task
 def run_tracker(
-    tracker_pk: int, killmail_id: int, ignore_max_age: bool = False
+    self: Task,  # noqa: ARG001 - needed by rate_limit_retry_task
+    tracker_pk: int,
+    killmail_id: int,
+    ignore_max_age: bool = False,
 ) -> None:
     """Run tracker for given killmail and trigger sending if needed."""
     tracker: Tracker = Tracker.objects.get_cached(

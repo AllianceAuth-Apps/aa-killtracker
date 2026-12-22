@@ -187,6 +187,27 @@ class TestRunTracker(TestCase):
         self.assertFalse(mock_enqueue_killmail_message.delay.called)
         self.assertFalse(mock_send_messages_to_webhook.delay.called)
 
+    @override_settings(CELERY_ALWAYS_EAGER=True)
+    @patch(MODULE_PATH + ".Tracker.process_killmail", spec=True)
+    def test_should_retry_when_esi_rate_limit_is_reached(
+        self,
+        mock_process_killmail,
+        mock_enqueue_killmail_message,
+        mock_send_messages_to_webhook,
+    ):
+        # given
+        tracker = TrackerFactory()
+        km = KillmailFactory()
+        km.save()
+        mock_process_killmail.side_effect = [ESIErrorLimitException(reset=60), km]
+
+        # when
+        tasks.run_tracker.delay(tracker_pk=tracker.pk, killmail_id=km.id)
+
+        # then
+        self.assertEqual(mock_process_killmail.call_count, 2)
+        self.assertTrue(mock_enqueue_killmail_message.delay.called)
+
 
 @patch("celery.app.task.Context.called_directly", False)  # make retry work with eager
 @override_settings(CELERY_ALWAYS_EAGER=True)
