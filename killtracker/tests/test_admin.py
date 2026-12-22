@@ -6,8 +6,10 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django_webtest import WebTest
 
+from allianceauth.tests.auth_utils import AuthUtils
+
 from killtracker.models import Tracker
-from killtracker.tests.testdata.factories import TrackerFactory
+from killtracker.tests.testdata.factories import EveFactionInfoFactory, TrackerFactory
 
 
 class TestTrackerChangeList(TestCase):
@@ -24,6 +26,28 @@ class TestTrackerChangeList(TestCase):
 
         # then
         self.assertEqual(add_page.status_code, 200)
+
+    def test_should_show_faction_and_victim_state_filters(self):
+        # given
+        tracker = TrackerFactory()
+        faction = EveFactionInfoFactory(faction_name="Test Faction")
+        tracker.exclude_attacker_factions.add(faction)
+        tracker.require_attacker_factions.add(faction)
+        tracker.exclude_victim_factions.add(faction)
+        tracker.require_victim_factions.add(faction)
+        tracker.exclude_victim_states.add(AuthUtils.get_guest_state())
+        user = User.objects.create_superuser("Superman")
+        self.client.force_login(user)
+
+        # when
+        response = self.client.get(reverse("admin:killtracker_tracker_changelist"))
+
+        # then
+        self.assertContains(response, "Exclude attacker factions = Test Faction")
+        self.assertContains(response, "Require attacker factions = Test Faction")
+        self.assertContains(response, "Exclude victim factions = Test Faction")
+        self.assertContains(response, "Require victim factions = Test Faction")
+        self.assertContains(response, "Exclude victim states = Guest")
 
 
 class TestRunTestKillmail(TestCase):
