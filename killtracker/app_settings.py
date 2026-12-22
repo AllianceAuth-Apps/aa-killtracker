@@ -3,7 +3,7 @@
 from app_utils.app_settings import clean_setting
 
 KILLTRACKER_KILLMAIL_MAX_AGE_FOR_TRACKER = clean_setting(
-    "KILLTRACKER_KILLMAIL_MAX_AGE_FOR_TRACKER", 600
+    "KILLTRACKER_KILLMAIL_MAX_AGE_FOR_TRACKER", 60
 )
 """Ignore killmails that are older than the given number in minutes
 sometimes killmails appear belated on ZKB,

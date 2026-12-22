@@ -633,6 +633,17 @@ class TestTracker_ProcessKillmail_Alliances(NoSocketsTestCase):
         # then
         self.assertIsNone(result)
 
+    def test_should_deny_with_multiple_exclude_attacker_alliances(self):
+        # given
+        attacker = KillmailAttackerFactory(alliance_id=self.alliance_1.alliance_id)
+        killmail = KillmailFactory(attackers=[attacker])
+        tracker = TrackerFactory(webhook=self.webhook)
+        tracker.exclude_attacker_alliances.add(self.alliance_1, self.alliance_2)
+        # when
+        result = tracker.process_killmail(killmail)
+        # then
+        self.assertIsNone(result)
+
     def test_should_accept_when_required_attacker_alliance_has_final_blow(self):
         attacker = KillmailAttackerFactory(
             alliance_id=self.alliance_1.alliance_id, is_final_blow=True
@@ -689,6 +700,17 @@ class TestTracker_ProcessKillmail_Alliances(NoSocketsTestCase):
         killmail = KillmailFactory(victim=victim)
         tracker = TrackerFactory(webhook=self.webhook)
         tracker.exclude_victim_alliances.add(self.alliance_1)
+        # when
+        result = tracker.process_killmail(killmail)
+        # then
+        self.assertIsNone(result)
+
+    def test_should_deny_with_multiple_exclude_victim_alliances(self):
+        # given
+        victim = KillmailVictimFactory(alliance_id=self.alliance_1.alliance_id)
+        killmail = KillmailFactory(victim=victim)
+        tracker = TrackerFactory(webhook=self.webhook)
+        tracker.exclude_victim_alliances.add(self.alliance_1, self.alliance_2)
         # when
         result = tracker.process_killmail(killmail)
         # then
@@ -761,6 +783,21 @@ class TestTracker_ProcessKillmail_Corporations(NoSocketsTestCase):
         # then
         self.assertIsNone(result)
 
+    def test_should_deny_with_multiple_exclude_attacker_corporations(self):
+        # given
+        attacker = KillmailAttackerFactory(
+            corporation_id=self.corporation_1.corporation_id
+        )
+        killmail = KillmailFactory(attackers=[attacker])
+        tracker = TrackerFactory(webhook=self.webhook)
+        tracker.exclude_attacker_corporations.add(
+            self.corporation_1, self.corporation_2
+        )
+        # when
+        result = tracker.process_killmail(killmail)
+        # then
+        self.assertIsNone(result)
+
     def test_should_accept_when_required_attacker_corporation_has_final_blow(self):
         attacker = KillmailAttackerFactory(
             corporation_id=self.corporation_1.corporation_id, is_final_blow=True
@@ -819,6 +856,17 @@ class TestTracker_ProcessKillmail_Corporations(NoSocketsTestCase):
         killmail = KillmailFactory(victim=victim)
         tracker = TrackerFactory(webhook=self.webhook)
         tracker.exclude_victim_corporations.add(self.corporation_1)
+        # when
+        result = tracker.process_killmail(killmail)
+        # then
+        self.assertIsNone(result)
+
+    def test_should_deny_with_multiple_exclude_victim_corporations(self):
+        # given
+        victim = KillmailVictimFactory(corporation_id=self.corporation_1.corporation_id)
+        killmail = KillmailFactory(victim=victim)
+        tracker = TrackerFactory(webhook=self.webhook)
+        tracker.exclude_victim_corporations.add(self.corporation_1, self.corporation_2)
         # when
         result = tracker.process_killmail(killmail)
         # then
@@ -883,6 +931,17 @@ class TestTracker_ProcessKillmail_Factions(NoSocketsTestCase):
         # then
         self.assertIsNone(result)
 
+    def test_should_deny_with_multiple_exclude_attacker_factions(self):
+        # given
+        attacker = KillmailAttackerFactory(faction_id=self.faction_1.faction_id)
+        killmail = KillmailFactory(attackers=[attacker])
+        tracker = TrackerFactory(webhook=self.webhook)
+        tracker.exclude_attacker_factions.add(self.faction_1, self.faction_2)
+        # when
+        result = tracker.process_killmail(killmail)
+        # then
+        self.assertIsNone(result)
+
     def test_should_accept_with_require_victim_factions(self):
         victim = KillmailVictimFactory(faction_id=self.faction_1.faction_id)
         killmail = KillmailFactory(victim=victim)
@@ -918,6 +977,17 @@ class TestTracker_ProcessKillmail_Factions(NoSocketsTestCase):
         killmail = KillmailFactory(victim=victim)
         tracker = TrackerFactory(webhook=self.webhook)
         tracker.exclude_victim_factions.add(self.faction_1)
+        # when
+        result = tracker.process_killmail(killmail)
+        # then
+        self.assertIsNone(result)
+
+    def test_should_deny_with_multiple_exclude_victim_factions(self):
+        # given
+        victim = KillmailVictimFactory(faction_id=self.faction_1.faction_id)
+        killmail = KillmailFactory(victim=victim)
+        tracker = TrackerFactory(webhook=self.webhook)
+        tracker.exclude_victim_factions.add(self.faction_1, self.faction_2)
         # when
         result = tracker.process_killmail(killmail)
         # then
