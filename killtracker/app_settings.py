@@ -57,7 +57,9 @@ KILLTRACKER_GENERATE_MESSAGE_MAX_RETRIES = clean_setting(
 KILLTRACKER_GENERATE_MESSAGE_RETRY_COUNTDOWN = clean_setting(
     "KILLTRACKER_GENERATE_MESSAGE_RETRY_COUNTDOWN", 10
 )
-"""Delay when retrying to generate a message in seconds."""
+"""Delay before the first retry to generate a message in seconds.
+The delay grows with every further retry.
+"""
 
 KILLTRACKER_TASK_OBJECTS_CACHE_TIMEOUT = clean_setting(
     "KILLTRACKER_TASK_OBJECTS_CACHE_TIMEOUT", 60

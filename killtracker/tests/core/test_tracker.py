@@ -323,16 +323,16 @@ class TestDiscordMessageFromKillmail(NoSocketsTestCase):
         # then
         self.assertIn("Fleetkill", message.embeds[0].title)
 
-    def test_can_ping_everybody(self):
+    def test_can_ping_everyone(self):
         # given
-        tracker = TrackerFactory(ping_type=Tracker.ChannelPingType.EVERYBODY)
+        tracker = TrackerFactory(ping_type=Tracker.ChannelPingType.EVERYONE)
         km = KillmailFactory()
 
         # when
         message = create_discord_message_from_killmail(tracker, km)
 
         # then
-        self.assertIn("@everybody", message.content)
+        self.assertIn("@everyone", message.content)
 
     def test_can_ping_here(self):
         # given
@@ -355,7 +355,7 @@ class TestDiscordMessageFromKillmail(NoSocketsTestCase):
 
         # then
         self.assertNotIn("@here", message.content)
-        self.assertNotIn("@everybody", message.content)
+        self.assertNotIn("@everyone", message.content)
 
     def test_can_disable_posting_tracker_name(self):
         # given

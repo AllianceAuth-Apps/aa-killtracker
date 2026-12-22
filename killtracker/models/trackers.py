@@ -6,6 +6,7 @@ from django.contrib.auth.models import Group, User
 from django.db import models
 from django.db.models import Q
 from django.utils.timezone import now
+from esi.exceptions import ESIBucketLimitException, ESIErrorLimitException
 from eveuniverse.helpers import meters_to_ly
 from eveuniverse.models import (
     EveConstellation,
@@ -107,7 +108,7 @@ class Tracker(models.Model):
 
         NONE = "PN", "(none)"
         HERE = "PH", "@here"
-        EVERYBODY = "PE", "@everybody"
+        EVERYONE = "PE", "@everybody"
 
     name = models.CharField(
         max_length=100,
@@ -540,11 +541,23 @@ class Tracker(models.Model):
         if not ignore_max_age and km.time < threshold_date:
             return None
 
+        type_ids: set[int] = set()
+
         # Make sure all ship types are in the local database
         if self.has_type_clause:
-            EveType.objects.bulk_get_or_create_esi(  # type: ignore
-                ids=km.ship_type_distinct_ids()
-            )
+            type_ids.update(km.ship_type_distinct_ids())
+
+        # Weapons can only be matched to a group when their type is known
+        if self.require_attackers_weapon_groups.exists():
+            type_ids.update(km.attackers_weapon_type_ids())
+
+        if type_ids:
+            try:
+                EveType.objects.bulk_get_or_create_esi(ids=type_ids)  # type: ignore
+            except (ESIBucketLimitException, ESIErrorLimitException):
+                raise  # the task will retry
+            except Exception as ex:  # noqa: BLE001 - known types can still match
+                logger.warning("%s: Failed to load types from ESI: %s", self, ex)
 
         # match against clauses
         is_matching = True
@@ -632,12 +645,12 @@ class Tracker(models.Model):
         if is_matching and self.exclude_w_space:
             is_matching = not solar_system.is_w_space
 
-        if is_matching and self.require_max_distance:
+        if is_matching and self.require_max_distance is not None:
             is_matching = distance is not None and (
                 distance <= self.require_max_distance
             )
 
-        if is_matching and self.require_max_jumps:
+        if is_matching and self.require_max_jumps is not None:
             is_matching = jumps is not None and (jumps <= self.require_max_jumps)
 
         if is_matching and self.require_regions.exists():
@@ -669,6 +682,10 @@ class Tracker(models.Model):
     ) -> tuple[int | None, float | None]:
         if not self.origin_solar_system:
             return None, None
+
+        # Can not be calculated for all systems, e.g. in wormhole space
+        if solar_system.id == self.origin_solar_system.id:
+            return 0, 0.0
 
         distance_raw = self.origin_solar_system.distance_to(solar_system)
         distance = meters_to_ly(distance_raw) if distance_raw is not None else None
@@ -763,12 +780,22 @@ class Tracker(models.Model):
             ).exists()
 
         if is_matching and self.require_victim_states.exists():
-            is_matching = User.objects.filter(
-                profile__state__in=list(self.require_victim_states.all()),
-                character_ownerships__character__character_id=(km.victim.character_id),
-            ).exists()
+            # a missing character ID would match users without characters
+            is_matching = (
+                bool(km.victim.character_id)
+                and User.objects.filter(
+                    profile__state__in=list(self.require_victim_states.all()),
+                    character_ownerships__character__character_id=(
+                        km.victim.character_id
+                    ),
+                ).exists()
+            )
 
-        if is_matching and self.exclude_victim_states.exists():
+        if (
+            is_matching
+            and km.victim.character_id
+            and self.exclude_victim_states.exists()
+        ):
             is_matching = not User.objects.filter(
                 profile__state__in=list(self.exclude_victim_states.all()),
                 character_ownerships__character__character_id=(km.victim.character_id),

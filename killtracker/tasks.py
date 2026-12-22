@@ -7,6 +7,7 @@ from celery import Task, chain, shared_task
 from django.db import IntegrityError
 from django.utils.timezone import now
 from esi.decorators import rate_limit_retry_task
+from esi.exceptions import ESIBucketLimitException, ESIErrorLimitException
 from eveuniverse.tasks import update_unresolved_eve_entities
 
 from allianceauth.services.hooks import get_extension_logger
@@ -32,6 +33,8 @@ from killtracker.core.discord import (
     WebhookRateLimitExhausted,
 )
 from killtracker.models import EveKillmail, Tracker, Webhook
+
+_MAX_RETRY_DELAY = 600  # seconds; killmails expire from temporary storage
 
 logger = get_extension_logger(__name__)
 
@@ -106,13 +109,17 @@ def run_killtracker(self: Task) -> int:
 
 
 @shared_task(
+    bind=True,
     max_retries=None,
     base=QueueOnce,
     once={"keys": ["tracker_pk", "killmail_id"], "graceful": True},
 )
 @rate_limit_retry_task
 def run_tracker(
-    tracker_pk: int, killmail_id: int, ignore_max_age: bool = False
+    self: Task,  # noqa: ARG001 - needed by rate_limit_retry_task
+    tracker_pk: int,
+    killmail_id: int,
+    ignore_max_age: bool = False,
 ) -> None:
     """Run tracker for given killmail and trigger sending if needed."""
     tracker: Tracker = Tracker.objects.get_cached(
@@ -166,9 +173,16 @@ def generate_killmail_message(self: Task, tracker_pk: int, killmail_id: int) -> 
             " Will retry." if will_retry else "",
             exc_info=True,
         )
+        # Growing delays, so that messages survive short ESI outages
+        countdown = min(
+            KILLTRACKER_GENERATE_MESSAGE_RETRY_COUNTDOWN * 4**self.request.retries,
+            _MAX_RETRY_DELAY,
+        )
+        if isinstance(exc, (ESIBucketLimitException, ESIErrorLimitException)):
+            countdown = max(countdown, exc.reset or 0)
         raise self.retry(
             max_retries=KILLTRACKER_GENERATE_MESSAGE_MAX_RETRIES,
-            retry_backoff=KILLTRACKER_GENERATE_MESSAGE_RETRY_COUNTDOWN,
+            countdown=countdown,
             exc=exc,
         ) from exc
 

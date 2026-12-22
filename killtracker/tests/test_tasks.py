@@ -6,6 +6,7 @@ from celery.exceptions import Retry
 from django.core.cache import cache
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils.timezone import now
+from esi.exceptions import ESIErrorLimitException
 
 from app_utils.testing import reset_celery_once_locks
 
@@ -186,6 +187,27 @@ class TestRunTracker(TestCase):
         self.assertFalse(mock_enqueue_killmail_message.delay.called)
         self.assertFalse(mock_send_messages_to_webhook.delay.called)
 
+    @override_settings(CELERY_ALWAYS_EAGER=True)
+    @patch(MODULE_PATH + ".Tracker.process_killmail", spec=True)
+    def test_should_retry_when_esi_rate_limit_is_reached(
+        self,
+        mock_process_killmail,
+        mock_enqueue_killmail_message,
+        mock_send_messages_to_webhook,
+    ):
+        # given
+        tracker = TrackerFactory()
+        km = KillmailFactory()
+        km.save()
+        mock_process_killmail.side_effect = [ESIErrorLimitException(reset=60), km]
+
+        # when
+        tasks.run_tracker.delay(tracker_pk=tracker.pk, killmail_id=km.id)
+
+        # then
+        self.assertEqual(mock_process_killmail.call_count, 2)
+        self.assertTrue(mock_enqueue_killmail_message.delay.called)
+
 
 @patch("celery.app.task.Context.called_directly", False)  # make retry work with eager
 @override_settings(CELERY_ALWAYS_EAGER=True)
@@ -217,6 +239,81 @@ class TestGenerateKillmailMessage(TestCase):
         # then
         self.assertFalse(got)
         self.assertFalse(mock_send_message.called)
+
+    @patch(MODULE_PATH + ".KILLTRACKER_GENERATE_MESSAGE_RETRY_COUNTDOWN", 42)
+    @patch(MODULE_PATH + ".Tracker.generate_killmail_message", spec=True)
+    def test_should_use_configured_delay_when_retrying(
+        self, mock_generate_killmail_message, mock_send_message
+    ):
+        # given
+        mock_generate_killmail_message.side_effect = RuntimeError
+        tracker = TrackerFactory()
+        km = KillmailFactory()
+        km.save()
+
+        # when
+        with self.assertRaises(Retry) as ctx:
+            tasks.generate_killmail_message(tracker.pk, km.id)
+
+        # then
+        self.assertEqual(ctx.exception.when, 42)
+
+    @patch(MODULE_PATH + ".KILLTRACKER_GENERATE_MESSAGE_RETRY_COUNTDOWN", 42)
+    @patch(MODULE_PATH + ".Tracker.generate_killmail_message", spec=True)
+    def test_should_wait_for_reset_when_esi_rate_limit_is_reached(
+        self, mock_generate_killmail_message, mock_send_message
+    ):
+        # given
+        mock_generate_killmail_message.side_effect = ESIErrorLimitException(reset=60)
+        tracker = TrackerFactory()
+        km = KillmailFactory()
+        km.save()
+
+        # when
+        with self.assertRaises(Retry) as ctx:
+            tasks.generate_killmail_message(tracker.pk, km.id)
+
+        # then
+        self.assertEqual(ctx.exception.when, 60)
+
+    @patch(MODULE_PATH + ".KILLTRACKER_GENERATE_MESSAGE_MAX_RETRIES", 3)
+    @patch(MODULE_PATH + ".KILLTRACKER_GENERATE_MESSAGE_RETRY_COUNTDOWN", 10)
+    @patch(MODULE_PATH + ".Tracker.generate_killmail_message", spec=True)
+    def test_should_increase_delay_with_every_retry(
+        self, mock_generate_killmail_message, mock_send_message
+    ):
+        # given
+        mock_generate_killmail_message.side_effect = RuntimeError
+        tracker = TrackerFactory()
+        km = KillmailFactory()
+        km.save()
+        task = tasks.generate_killmail_message
+
+        # when
+        with patch.object(task, "retry", wraps=task.retry) as mock_retry:
+            task.delay(tracker_pk=tracker.pk, killmail_id=km.id)
+
+        # then
+        countdowns = [call.kwargs["countdown"] for call in mock_retry.call_args_list]
+        self.assertEqual(countdowns[:3], [10, 40, 160])
+
+    @patch(MODULE_PATH + ".KILLTRACKER_GENERATE_MESSAGE_RETRY_COUNTDOWN", 9_999)
+    @patch(MODULE_PATH + ".Tracker.generate_killmail_message", spec=True)
+    def test_should_limit_delay_when_retrying(
+        self, mock_generate_killmail_message, mock_send_message
+    ):
+        # given
+        mock_generate_killmail_message.side_effect = RuntimeError
+        tracker = TrackerFactory()
+        km = KillmailFactory()
+        km.save()
+
+        # when
+        with self.assertRaises(Retry) as ctx:
+            tasks.generate_killmail_message(tracker.pk, km.id)
+
+        # then
+        self.assertEqual(ctx.exception.when, 600)
 
     @patch(MODULE_PATH + ".KILLTRACKER_GENERATE_MESSAGE_MAX_RETRIES", 3)
     @patch(MODULE_PATH + ".Tracker.generate_killmail_message", spec=True)

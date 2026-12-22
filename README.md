@@ -8,7 +8,8 @@
 [![CI/CD](https://github.com/AllianceAuth-Apps/aa-killtracker/actions/workflows/ci-cd.yaml/badge.svg)](https://github.com/AllianceAuth-Apps/aa-killtracker/actions/workflows/ci-cd.yaml)
 [![codecov](https://codecov.io/github/AllianceAuth-Apps/aa-killtracker/graph/badge.svg?token=gERQsrIq4L)](https://codecov.io/github/AllianceAuth-Apps/aa-killtracker)
 
-Track the killmails that matter to you on Discord.
+Track the killmails that matter to you on Discord.<br>
+Built for Alliance Auth.
 
 **[Installation](#installation)** · **[User Guide](#user-guide)** · **[Discord](https://discord.gg/zmh52wnfvM)**
 
@@ -168,7 +169,7 @@ Exclude low sec | Killmail occurred in low sec
 Exclude null sec | Killmail occurred in null sec
 Exclude w space | Killmail occurred in wormhole space
 
-"Require max jumps" and "Require max distance" need an origin solar system. Killmails in wormhole space never match "Require max jumps".
+"Require max jumps" and "Require max distance" need an origin solar system. Killmails in wormhole space never match them, unless they occurred in the origin solar system.
 
 #### Attackers
 

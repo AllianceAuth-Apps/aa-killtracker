@@ -100,8 +100,8 @@ def _create_content(tracker: Tracker, intro_text: str | None = None) -> str:
 
     intro_parts = []
 
-    if tracker.ping_type == Tracker.ChannelPingType.EVERYBODY:
-        intro_parts.append("@everybody")
+    if tracker.ping_type == Tracker.ChannelPingType.EVERYONE:
+        intro_parts.append("@everyone")
     elif tracker.ping_type == Tracker.ChannelPingType.HERE:
         intro_parts.append("@here")
 

@@ -4,6 +4,7 @@ from unittest.mock import Mock, PropertyMock, patch
 
 from django.test import TestCase
 from django.utils.timezone import now
+from esi.exceptions import ESIErrorLimitException
 from eveuniverse.models import EveSolarSystem
 from eveuniverse.tests.testdata.factories_2 import (
     EveConstellationFactory,
@@ -217,6 +218,28 @@ class TestTracker_ProcessKillmail_Distances(NoSocketsTestCase):
         want = {km1.id}
         self.assertSetEqual(got, want)
 
+    def test_should_respect_zero_for_max_jumps(self, mock_calc_distances: Mock):
+        # given
+        mock_calc_distances.return_value = 1, 0
+        tracker = TrackerFactory(require_max_jumps=0)
+
+        # when
+        result = tracker.process_killmail(KillmailFactory())
+
+        # then
+        self.assertIsNone(result)
+
+    def test_should_respect_zero_for_max_distance(self, mock_calc_distances: Mock):
+        # given
+        mock_calc_distances.return_value = 0, 1
+        tracker = TrackerFactory(require_max_distance=0)
+
+        # when
+        result = tracker.process_killmail(KillmailFactory())
+
+        # then
+        self.assertIsNone(result)
+
     def test_can_filter_max_distance(self, mock_calc_distances: Mock):
         km1 = KillmailFactory()
         km2 = KillmailFactory()
@@ -374,6 +397,75 @@ class TestTracker_ProcessKillmail_Types(NoSocketsTestCase):
         got = _killmail_ids(result)
         want = {km1.id}
         self.assertSetEqual(got, want)
+
+    @patch(MODELS_PATH + ".trackers.EveType.objects.bulk_get_or_create_esi")
+    def test_should_load_missing_weapon_types_when_requiring_weapon_groups(
+        self, mock_bulk_get_or_create_esi: Mock
+    ):
+        # given
+        km = KillmailFactory(attacker_count=1)
+        weapon_group = EveGroupFactory()
+        tracker = TrackerFactory()
+        tracker.require_attackers_weapon_groups.add(weapon_group)
+
+        def load_types(ids):
+            for type_id in ids:
+                EveTypeFactory(id=type_id, eve_group=weapon_group)
+
+        mock_bulk_get_or_create_esi.side_effect = load_types
+
+        # when
+        result = tracker.process_killmail(km)
+
+        # then
+        self.assertIsNotNone(result)
+
+    @patch(MODELS_PATH + ".trackers.EveType.objects.bulk_get_or_create_esi")
+    def test_should_match_known_weapon_when_loading_types_fails(
+        self, mock_bulk_get_or_create_esi: Mock
+    ):
+        # given
+        mock_bulk_get_or_create_esi.side_effect = ConnectionError
+        km = KillmailFactory(attacker_count=2)
+        known_type = EveTypeFactory(id=km.attackers[0].weapon_type_id)
+        tracker = TrackerFactory()
+        tracker.require_attackers_weapon_groups.add(known_type.eve_group)
+
+        # when
+        result = tracker.process_killmail(km)
+
+        # then
+        self.assertIsNotNone(result)
+
+    @patch(MODELS_PATH + ".trackers.EveType.objects.bulk_get_or_create_esi")
+    def test_should_match_known_ship_when_loading_types_fails(
+        self, mock_bulk_get_or_create_esi: Mock
+    ):
+        # given
+        mock_bulk_get_or_create_esi.side_effect = ConnectionError
+        km = KillmailFactory(attacker_count=2)
+        known_type = EveTypeFactory(id=km.attackers[0].ship_type_id)
+        tracker = TrackerFactory()
+        tracker.require_attackers_ship_groups.add(known_type.eve_group)
+
+        # when
+        result = tracker.process_killmail(km)
+
+        # then
+        self.assertIsNotNone(result)
+
+    @patch(MODELS_PATH + ".trackers.EveType.objects.bulk_get_or_create_esi")
+    def test_should_raise_error_when_rate_limited_while_loading_types(
+        self, mock_bulk_get_or_create_esi: Mock
+    ):
+        # given
+        mock_bulk_get_or_create_esi.side_effect = ESIErrorLimitException(reset=60)
+        tracker = TrackerFactory()
+        tracker.require_attackers_ship_groups.add(EveGroupFactory())
+
+        # when/then
+        with self.assertRaises(ESIErrorLimitException):
+            tracker.process_killmail(KillmailFactory(attacker_count=1))
 
     def test_can_require_attackers_weapon_types(self):
         km1 = KillmailFactory(attacker_count=1)
@@ -583,6 +675,34 @@ class TestTracker_ProcessKillmail_State(NoSocketsTestCase):
         got = _killmail_ids(result)
         want = {km1.id}
         self.assertSetEqual(got, want)
+
+    def test_should_not_match_required_victim_state_when_victim_has_no_character(self):
+        # given
+        AuthUtils.create_user("User without characters")
+        victim = KillmailVictimFactory(character_id=None)
+        km = KillmailFactory(victim=victim, attacker_count=1)
+        tracker = TrackerFactory()
+        tracker.require_victim_states.add(AuthUtils.get_guest_state())
+
+        # when
+        result = tracker.process_killmail(km)
+
+        # then
+        self.assertIsNone(result)
+
+    def test_should_not_match_excluded_victim_state_when_victim_has_no_character(self):
+        # given
+        AuthUtils.create_user("User without characters")
+        victim = KillmailVictimFactory(character_id=None)
+        km = KillmailFactory(victim=victim, attacker_count=1)
+        tracker = TrackerFactory()
+        tracker.exclude_victim_states.add(AuthUtils.get_guest_state())
+
+        # when
+        result = tracker.process_killmail(km)
+
+        # then
+        self.assertIsNotNone(result)
 
 
 class TestTracker_ProcessKillmail_Alliances(NoSocketsTestCase):
@@ -1194,6 +1314,17 @@ class TestCalcDistance(TestCase):
 
         # then
         self.assertEqual(got, (1, 1.2))
+
+    def test_should_return_zero_for_origin_in_wormhole_space(self):
+        # given
+        origin = EveSolarSystemWSpaceFactory()
+        tracker = TrackerFactory(origin_solar_system=origin)
+
+        # when
+        got = tracker._calc_distances(origin)
+
+        # then
+        self.assertEqual(got, (0, 0.0))
 
     def test_should_return_none_for_both_when_origin_not_exists(self):
         # given

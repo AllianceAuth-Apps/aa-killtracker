@@ -1,10 +1,15 @@
+from unittest.mock import patch
+
+from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django_webtest import WebTest
 
+from allianceauth.tests.auth_utils import AuthUtils
+
 from killtracker.models import Tracker
-from killtracker.tests.testdata.factories import TrackerFactory
+from killtracker.tests.testdata.factories import EveFactionInfoFactory, TrackerFactory
 
 
 class TestTrackerChangeList(TestCase):
@@ -21,6 +26,68 @@ class TestTrackerChangeList(TestCase):
 
         # then
         self.assertEqual(add_page.status_code, 200)
+
+    def test_should_show_faction_and_victim_state_filters(self):
+        # given
+        tracker = TrackerFactory()
+        faction = EveFactionInfoFactory(faction_name="Test Faction")
+        tracker.exclude_attacker_factions.add(faction)
+        tracker.require_attacker_factions.add(faction)
+        tracker.exclude_victim_factions.add(faction)
+        tracker.require_victim_factions.add(faction)
+        tracker.exclude_victim_states.add(AuthUtils.get_guest_state())
+        user = User.objects.create_superuser("Superman")
+        self.client.force_login(user)
+
+        # when
+        response = self.client.get(reverse("admin:killtracker_tracker_changelist"))
+
+        # then
+        self.assertContains(response, "Exclude attacker factions = Test Faction")
+        self.assertContains(response, "Require attacker factions = Test Faction")
+        self.assertContains(response, "Exclude victim factions = Test Faction")
+        self.assertContains(response, "Require victim factions = Test Faction")
+        self.assertContains(response, "Exclude victim states = Guest")
+
+    def test_should_show_zero_for_max_jumps_and_max_distance(self):
+        # given
+        TrackerFactory(require_max_jumps=0, require_max_distance=0)
+        user = User.objects.create_superuser("Superman")
+        self.client.force_login(user)
+
+        # when
+        response = self.client.get(reverse("admin:killtracker_tracker_changelist"))
+
+        # then
+        self.assertContains(response, "Require max jumps = 0")
+        self.assertContains(response, "Require max distance = 0")
+
+
+class TestRunTestKillmail(TestCase):
+    @patch("killtracker.admin.zkb.fetch_killmail_from_api", spec=True)
+    def test_should_show_killmail_id_when_loading_fails(
+        self, mock_fetch_killmail_from_api
+    ):
+        # given
+        mock_fetch_killmail_from_api.return_value = None
+        tracker = TrackerFactory()
+        user = User.objects.create_superuser("Superman")
+        self.client.force_login(user)
+
+        # when
+        response = self.client.post(
+            reverse("admin:killtracker_tracker_changelist"),
+            data={
+                "action": "run_test_killmail",
+                ACTION_CHECKBOX_NAME: [tracker.pk],
+                "apply": "1",
+                "killmail_id": 123456,
+            },
+            follow=True,
+        )
+
+        # then
+        self.assertContains(response, "Failed to load killmail with ID 123456 from ZKB")
 
 
 # webtest sends no secure cookies over plain HTTP, so the CSRF check would fail
@@ -78,6 +145,30 @@ class TestTrackerValidations(WebTest):
         # assert results
         self.assertEqual(response.status_code, 200)
         self.assertIn("Please correct the error below", response.text)
+        self.assertEqual(Tracker.objects.count(), 0)
+
+    def test_can_not_have_zero_max_jumps_without_origin(self):
+        # given
+        form = self._open_page()
+        form["require_max_jumps"] = 0
+
+        # when
+        response = form.submit()
+
+        # then
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Tracker.objects.count(), 0)
+
+    def test_can_not_have_zero_max_distance_without_origin(self):
+        # given
+        form = self._open_page()
+        form["require_max_distance"] = 0
+
+        # when
+        response = form.submit()
+
+        # then
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(Tracker.objects.count(), 0)
 
     def test_min_attackers_must_be_less_than_max_attackers(self):
