@@ -584,6 +584,34 @@ class TestTracker_ProcessKillmail_State(NoSocketsTestCase):
         want = {km1.id}
         self.assertSetEqual(got, want)
 
+    def test_should_not_match_required_victim_state_when_victim_has_no_character(self):
+        # given
+        AuthUtils.create_user("User without characters")
+        victim = KillmailVictimFactory(character_id=None)
+        km = KillmailFactory(victim=victim, attacker_count=1)
+        tracker = TrackerFactory()
+        tracker.require_victim_states.add(AuthUtils.get_guest_state())
+
+        # when
+        result = tracker.process_killmail(km)
+
+        # then
+        self.assertIsNone(result)
+
+    def test_should_not_match_excluded_victim_state_when_victim_has_no_character(self):
+        # given
+        AuthUtils.create_user("User without characters")
+        victim = KillmailVictimFactory(character_id=None)
+        km = KillmailFactory(victim=victim, attacker_count=1)
+        tracker = TrackerFactory()
+        tracker.exclude_victim_states.add(AuthUtils.get_guest_state())
+
+        # when
+        result = tracker.process_killmail(km)
+
+        # then
+        self.assertIsNotNone(result)
+
 
 class TestTracker_ProcessKillmail_Alliances(NoSocketsTestCase):
     @classmethod

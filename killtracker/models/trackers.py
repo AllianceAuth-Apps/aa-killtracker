@@ -763,12 +763,22 @@ class Tracker(models.Model):
             ).exists()
 
         if is_matching and self.require_victim_states.exists():
-            is_matching = User.objects.filter(
-                profile__state__in=list(self.require_victim_states.all()),
-                character_ownerships__character__character_id=(km.victim.character_id),
-            ).exists()
+            # a missing character ID would match users without characters
+            is_matching = (
+                bool(km.victim.character_id)
+                and User.objects.filter(
+                    profile__state__in=list(self.require_victim_states.all()),
+                    character_ownerships__character__character_id=(
+                        km.victim.character_id
+                    ),
+                ).exists()
+            )
 
-        if is_matching and self.exclude_victim_states.exists():
+        if (
+            is_matching
+            and km.victim.character_id
+            and self.exclude_victim_states.exists()
+        ):
             is_matching = not User.objects.filter(
                 profile__state__in=list(self.exclude_victim_states.all()),
                 character_ownerships__character__character_id=(km.victim.character_id),
