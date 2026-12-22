@@ -1,3 +1,6 @@
+from unittest.mock import patch
+
+from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -21,6 +24,33 @@ class TestTrackerChangeList(TestCase):
 
         # then
         self.assertEqual(add_page.status_code, 200)
+
+
+class TestRunTestKillmail(TestCase):
+    @patch("killtracker.admin.zkb.fetch_killmail_from_api", spec=True)
+    def test_should_show_killmail_id_when_loading_fails(
+        self, mock_fetch_killmail_from_api
+    ):
+        # given
+        mock_fetch_killmail_from_api.return_value = None
+        tracker = TrackerFactory()
+        user = User.objects.create_superuser("Superman")
+        self.client.force_login(user)
+
+        # when
+        response = self.client.post(
+            reverse("admin:killtracker_tracker_changelist"),
+            data={
+                "action": "run_test_killmail",
+                ACTION_CHECKBOX_NAME: [tracker.pk],
+                "apply": "1",
+                "killmail_id": 123456,
+            },
+            follow=True,
+        )
+
+        # then
+        self.assertContains(response, "Failed to load killmail with ID 123456 from ZKB")
 
 
 # webtest sends no secure cookies over plain HTTP, so the CSRF check would fail

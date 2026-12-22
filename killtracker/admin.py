@@ -368,7 +368,7 @@ class TrackerAdmin(admin.ModelAdmin):
                 else:
                     self.message_user(
                         request,
-                        "Failed to load killmail with ID {killmail_id} from ZKB",
+                        f"Failed to load killmail with ID {killmail_id} from ZKB",
                     )
             return HttpResponseRedirect(request.get_full_path())
 
