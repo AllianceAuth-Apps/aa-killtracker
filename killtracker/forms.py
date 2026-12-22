@@ -28,7 +28,7 @@ class TrackerAdminForm(forms.ModelForm):  # noqa: D101
     def clean(self):  # noqa: D102
         cleaned_data = super().clean()
         if (
-            cleaned_data["require_max_jumps"]
+            cleaned_data["require_max_jumps"] is not None
             and not cleaned_data["origin_solar_system"]
         ):
             raise ValidationError(
@@ -41,7 +41,7 @@ class TrackerAdminForm(forms.ModelForm):  # noqa: D101
             )
 
         if (
-            cleaned_data["require_max_distance"]
+            cleaned_data["require_max_distance"] is not None
             and not cleaned_data["origin_solar_system"]
         ):
             raise ValidationError(

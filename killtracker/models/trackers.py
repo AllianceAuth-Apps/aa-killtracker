@@ -632,12 +632,12 @@ class Tracker(models.Model):
         if is_matching and self.exclude_w_space:
             is_matching = not solar_system.is_w_space
 
-        if is_matching and self.require_max_distance:
+        if is_matching and self.require_max_distance is not None:
             is_matching = distance is not None and (
                 distance <= self.require_max_distance
             )
 
-        if is_matching and self.require_max_jumps:
+        if is_matching and self.require_max_jumps is not None:
             is_matching = jumps is not None and (jumps <= self.require_max_jumps)
 
         if is_matching and self.require_regions.exists():

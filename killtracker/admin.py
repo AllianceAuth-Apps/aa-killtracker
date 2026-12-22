@@ -276,8 +276,8 @@ class TrackerAdmin(admin.ModelAdmin):
         clauses = []
         for field, func in [
             ("origin_solar_system", self._add_to_clauses_1),
-            ("require_max_jumps", self._add_to_clauses_1),
-            ("require_max_distance", self._add_to_clauses_1),
+            ("require_max_jumps", self._add_to_clauses_3),
+            ("require_max_distance", self._add_to_clauses_3),
             ("exclude_attacker_alliances", self._add_to_clauses_2),
             ("exclude_attacker_corporations", self._add_to_clauses_2),
             ("require_attacker_alliances", self._add_to_clauses_2),
@@ -332,6 +332,12 @@ class TrackerAdmin(admin.ModelAdmin):
         if getattr(obj, field).count() > 0:
             text = ", ".join(sorted(map(str, getattr(obj, field).all())))
             self._append_field_to_clauses(clauses, field, text)
+
+    def _add_to_clauses_3(self, clauses, obj, field_name):
+        """Add a number for which zero is a valid limit."""
+        value = getattr(obj, field_name)
+        if value is not None:
+            self._append_field_to_clauses(clauses, field_name, value)
 
     def _append_field_to_clauses(self, clauses, field, text):
         clauses.append(f"{field_nice_display(field)} = {text}")

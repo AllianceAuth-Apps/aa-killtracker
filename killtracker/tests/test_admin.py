@@ -49,6 +49,19 @@ class TestTrackerChangeList(TestCase):
         self.assertContains(response, "Require victim factions = Test Faction")
         self.assertContains(response, "Exclude victim states = Guest")
 
+    def test_should_show_zero_for_max_jumps_and_max_distance(self):
+        # given
+        TrackerFactory(require_max_jumps=0, require_max_distance=0)
+        user = User.objects.create_superuser("Superman")
+        self.client.force_login(user)
+
+        # when
+        response = self.client.get(reverse("admin:killtracker_tracker_changelist"))
+
+        # then
+        self.assertContains(response, "Require max jumps = 0")
+        self.assertContains(response, "Require max distance = 0")
+
 
 class TestRunTestKillmail(TestCase):
     @patch("killtracker.admin.zkb.fetch_killmail_from_api", spec=True)
@@ -132,6 +145,30 @@ class TestTrackerValidations(WebTest):
         # assert results
         self.assertEqual(response.status_code, 200)
         self.assertIn("Please correct the error below", response.text)
+        self.assertEqual(Tracker.objects.count(), 0)
+
+    def test_can_not_have_zero_max_jumps_without_origin(self):
+        # given
+        form = self._open_page()
+        form["require_max_jumps"] = 0
+
+        # when
+        response = form.submit()
+
+        # then
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Tracker.objects.count(), 0)
+
+    def test_can_not_have_zero_max_distance_without_origin(self):
+        # given
+        form = self._open_page()
+        form["require_max_distance"] = 0
+
+        # when
+        response = form.submit()
+
+        # then
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(Tracker.objects.count(), 0)
 
     def test_min_attackers_must_be_less_than_max_attackers(self):

@@ -217,6 +217,28 @@ class TestTracker_ProcessKillmail_Distances(NoSocketsTestCase):
         want = {km1.id}
         self.assertSetEqual(got, want)
 
+    def test_should_respect_zero_for_max_jumps(self, mock_calc_distances: Mock):
+        # given
+        mock_calc_distances.return_value = 1, 0
+        tracker = TrackerFactory(require_max_jumps=0)
+
+        # when
+        result = tracker.process_killmail(KillmailFactory())
+
+        # then
+        self.assertIsNone(result)
+
+    def test_should_respect_zero_for_max_distance(self, mock_calc_distances: Mock):
+        # given
+        mock_calc_distances.return_value = 0, 1
+        tracker = TrackerFactory(require_max_distance=0)
+
+        # when
+        result = tracker.process_killmail(KillmailFactory())
+
+        # then
+        self.assertIsNone(result)
+
     def test_can_filter_max_distance(self, mock_calc_distances: Mock):
         km1 = KillmailFactory()
         km2 = KillmailFactory()
