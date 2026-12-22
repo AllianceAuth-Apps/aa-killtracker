@@ -546,6 +546,12 @@ class Tracker(models.Model):
                 ids=km.ship_type_distinct_ids()
             )
 
+        # Weapons can only be matched to a group when their type is known
+        if self.require_attackers_weapon_groups.exists():
+            EveType.objects.bulk_get_or_create_esi(  # type: ignore
+                ids=set(km.attackers_weapon_type_ids())
+            )
+
         # match against clauses
         is_matching = True
         distance = None

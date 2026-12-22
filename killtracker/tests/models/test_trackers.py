@@ -397,6 +397,28 @@ class TestTracker_ProcessKillmail_Types(NoSocketsTestCase):
         want = {km1.id}
         self.assertSetEqual(got, want)
 
+    @patch(MODELS_PATH + ".trackers.EveType.objects.bulk_get_or_create_esi")
+    def test_should_load_missing_weapon_types_when_requiring_weapon_groups(
+        self, mock_bulk_get_or_create_esi: Mock
+    ):
+        # given
+        km = KillmailFactory(attacker_count=1)
+        weapon_group = EveGroupFactory()
+        tracker = TrackerFactory()
+        tracker.require_attackers_weapon_groups.add(weapon_group)
+
+        def load_types(ids):
+            for type_id in ids:
+                EveTypeFactory(id=type_id, eve_group=weapon_group)
+
+        mock_bulk_get_or_create_esi.side_effect = load_types
+
+        # when
+        result = tracker.process_killmail(km)
+
+        # then
+        self.assertIsNotNone(result)
+
     def test_can_require_attackers_weapon_types(self):
         km1 = KillmailFactory(attacker_count=1)
         km2 = KillmailFactory(attacker_count=1)
