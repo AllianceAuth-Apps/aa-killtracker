@@ -107,7 +107,7 @@ class Tracker(models.Model):
 
         NONE = "PN", "(none)"
         HERE = "PH", "@here"
-        EVERYBODY = "PE", "@everybody"
+        EVERYONE = "PE", "@everybody"
 
     name = models.CharField(
         max_length=100,
