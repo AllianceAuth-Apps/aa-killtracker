@@ -697,12 +697,12 @@ class Tracker(models.Model):
             is_matching = len(km.attackers) <= self.require_max_attackers
 
         if is_matching and self.exclude_attacker_alliances.exists():
-            is_matching = self.exclude_attacker_alliances.exclude(
+            is_matching = not self.exclude_attacker_alliances.filter(
                 alliance_id__in=km.attackers_distinct_alliance_ids()
             ).exists()
 
         if is_matching and self.exclude_attacker_corporations.exists():
-            is_matching = self.exclude_attacker_corporations.exclude(
+            is_matching = not self.exclude_attacker_corporations.filter(
                 corporation_id__in=km.attackers_distinct_corporation_ids()
             ).exists()
 
@@ -712,7 +712,7 @@ class Tracker(models.Model):
             ).exists()
 
         if is_matching and self.exclude_attacker_factions.exists():
-            is_matching = self.exclude_attacker_factions.exclude(
+            is_matching = not self.exclude_attacker_factions.filter(
                 faction_id__in=km.attackers_distinct_faction_ids()
             ).exists()
 
@@ -841,7 +841,7 @@ class Tracker(models.Model):
             ).exists()
 
         if is_matching and self.exclude_victim_alliances.exists():
-            is_matching = self.exclude_victim_alliances.exclude(
+            is_matching = not self.exclude_victim_alliances.filter(
                 alliance_id=km.victim.alliance_id
             ).exists()
 
@@ -851,7 +851,7 @@ class Tracker(models.Model):
             ).exists()
 
         if is_matching and self.exclude_victim_corporations.exists():
-            is_matching = self.exclude_victim_corporations.exclude(
+            is_matching = not self.exclude_victim_corporations.filter(
                 corporation_id=km.victim.corporation_id
             ).exists()
 
@@ -861,7 +861,7 @@ class Tracker(models.Model):
             ).exists()
 
         if is_matching and self.exclude_victim_factions.exists():
-            is_matching = self.exclude_victim_factions.exclude(
+            is_matching = not self.exclude_victim_factions.filter(
                 faction_id=km.victim.faction_id
             ).exists()
 
