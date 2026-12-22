@@ -1,67 +1,53 @@
-# Killtracker
+<div align="center">
 
-An app for running killmail trackers with Alliance Auth and Discord.
+<h1>Killtracker</h1>
 
 [![release](https://img.shields.io/pypi/v/aa-killtracker?label=release)](https://pypi.org/project/aa-killtracker/)
 [![python](https://img.shields.io/pypi/pyversions/aa-killtracker)](https://pypi.org/project/aa-killtracker/)
-[![django](https://img.shields.io/pypi/djversions/aa-killtracker?label=django)](https://pypi.org/project/aa-killtracker/)
-[![CI/CD Pipeline](https://github.com/AllianceAuth-Apps/aa-killtracker/actions/workflows/ci-cd.yaml/badge.svg)](https://github.com/AllianceAuth-Apps/aa-killtracker/actions/workflows/ci-cd.yaml)
+[![alliance auth](https://img.shields.io/badge/alliance_auth-4.x_%7C_5.x-blue)](https://gitlab.com/allianceauth/allianceauth)
+[![CI/CD](https://github.com/AllianceAuth-Apps/aa-killtracker/actions/workflows/ci-cd.yaml/badge.svg)](https://github.com/AllianceAuth-Apps/aa-killtracker/actions/workflows/ci-cd.yaml)
 [![codecov](https://codecov.io/github/AllianceAuth-Apps/aa-killtracker/graph/badge.svg?token=gERQsrIq4L)](https://codecov.io/github/AllianceAuth-Apps/aa-killtracker)
-[![license](https://img.shields.io/badge/license-MIT-green)](https://github.com/AllianceAuth-Apps/aa-killtracker#MIT-1-ov-file)
-[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
-[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
-[![chat](https://img.shields.io/discord/790364535294132234)](https://discord.gg/mevDXbxp4R)
 
-## Contents
+Track the killmails that matter to you on Discord.
 
-- [Overview](#overview)
-- [Key Features](#key-features)
-- [Screenshots](#screenshots)
-- [Installation](#installation)
-- [Trackers](#trackers)
-- [Settings](#settings)
-- [Change Log](CHANGELOG.md)
+**[Installation](#installation)** · **[User Guide](#user-guide)** · **[Discord](https://discord.gg/zmh52wnfvM)**
 
-## Overview
+</div>
 
-Killtracker is an app for running killmail based trackers with Alliance Auth and Discord. Trackers are small programs that automatically select killmails based on a set of pre-defined conditions and then post them to a Discord channel as soon as they appear on zKillboard.
+## Features
 
-The main advantage of the Killtracker app over similar apps is its high customizability, which allows you to cut through the noise of many false positives and only get the results you are really interested in.
+- **Killmail feed**: Get killmails posted on your Discord server shortly after they appear on zKillboard
+- **Multiple trackers**: Run several trackers side by side, each with its own filters, channel, name and color
+- **Versatile filters**: Choose from dozens of filters to define which killmails a tracker posts, e.g. by location, organization, ship type or value
+- **Battle insights**: See the distance from your staging system, the main group of the attackers and their main ship class, and highlight fleet kills
+- **Killmail storage**: Optionally store all received killmails in the database, e.g. for your own analytics
 
-For example you may want to know when a larger group is roaming through your area? Set up a tracker that shows all kills within 10 jumps of your staging that has more than 20 attackers. It will even ping you if you want.
+> [!NOTE]
+> Killtracker is an app for [Alliance Auth](https://gitlab.com/allianceauth/allianceauth), the popular community platform for managing EVE Online groups. You need a running Alliance Auth installation to use it.
 
-Or you maybe want to be informed about any capitals being active within your jump range? Just setup a tracker for capital kills within 6 LY of your staging.
+<div align="center">
 
-## Key Features
+**Killmail on Discord**
 
-- Automatically post killmails conforming with a set of conditions to a Discord channel as soon as they arrive on zKillboard
-- Use 20+ clauses to define exactly what you want to track incl. clauses for location, organization, Auth state and ship types
-- Clauses for "ship types" and "ship groups" include ships, structures, customs offices, fighters, excavator drones and NPC entities like named officers
-- Optional channel and group pinging for matching killmails
-- Designed for fast response times, high throughput and low resource requirements
-- Get additional insights about killmails like distance from staging
-- See which fleets / groups are active in your area of interest
-- Customize killmail messages with titles and colors
+<img src="https://raw.githubusercontent.com/AllianceAuth-Apps/aa-killtracker/main/assets/discord_killmail.png" alt="Killmail posted by Killtracker on Discord">
 
-## Screenshots
+</div>
 
-Here is an example for settings up a new tracker:
+## Limitations
 
-![Tracker1](https://i.imgur.com/fkCOmGM.png)
-
-And here is how posted killmails look on Discord:
-
-![Discord](https://i.imgur.com/zCCzEpU.png)
+- **Scope**: Killtracker can only show killmails that have been posted on zKillboard. Killmails that nobody has shared there will not appear.
+- **Speed**: Killtracker can only be as fast as zKillboard. Killmails that are posted late there also arrive late on Discord.
 
 ## Installation
 
-### Step 1 - Check preconditions
+### Step 1 - Check prerequisites
 
-1. Killtracker is a plugin for Alliance Auth. If you don't have Alliance Auth running already, please install it first before proceeding. (see the official [AA installation guide](https://allianceauth.readthedocs.io/en/latest/installation/auth/allianceauth/) for details)
+Killtracker needs the app [django-eveuniverse](https://github.com/AllianceAuth-Apps/django-eveuniverse) to function. Please make sure it is installed before continuing.
 
-2. Killtracker needs the app [django-eveuniverse](https://github.com/AllianceAuth-Apps/django-eveuniverse) to function. Please make sure it is installed, before continuing.
+Killtracker also needs Redis 6.2 or newer.
 
-3. Killtracker will generate a lot of tasks. For optimal performance we recommend a threads-based configuration of your celery workers. Please see [this guide](https://aa-memberaudit.readthedocs.io/en/latest/operations.html#configuring-celery-workers) for details.
+> [!TIP]
+> Killtracker generates a lot of tasks. For the best performance we recommend thread-based celery workers. See [this guide](https://aa-memberaudit.readthedocs.io/en/latest/operations.html#configuring-celery-workers) for details.
 
 ### Step 2 - Install app
 
@@ -73,120 +59,184 @@ pip install aa-killtracker
 
 ### Step 3 - Configure settings
 
-Configure your AA settings (`local.py`) as follows:
-
-### Installed apps
-
 Add `'killtracker'` to `INSTALLED_APPS`.
 
-### Killtracker configuration
-
-Add below lines to your settings file:
+Add the following lines to your `local.py` to enable the periodic task:
 
 ```python
-# aa-killtracker
 CELERYBEAT_SCHEDULE["killtracker_run_killtracker"] = {
     "task": "killtracker.tasks.run_killtracker",
-    "schedule": 60,
+    "schedule": 60,  # 1 minute
 }
 ```
 
-### Additional settings (optional)
-
-Add additional settings if you want to change any defaults. See [Settings](#settings) for the full list.
+You can add additional settings if you want to change any defaults. See [Settings](#settings) for the full list.
 
 ### Step 4 - Finalize installation
 
-Run migrations & copy static files
+Run migrations & copy static files:
 
 ```bash
 python manage.py migrate
-python manage.py collectstatic
+python manage.py collectstatic --noinput
 ```
 
-Restart your supervisor services for Auth
+Restart your supervisor services for Auth.
 
-### Step 5 - Load Eve Universe map data
+### Step 5 - Load solar systems and types from ESI
 
-In order to be able to select solar systems and types for trackers you need to load that data from ESI once.
-
-Load Eve Online map: (If you already have run this command with another app you can skip this step)
+Load the EVE Online map and the types once, so you can select them for trackers. You can skip the map if you have loaded it before for another app.
 
 ```bash
 python manage.py eveuniverse_load_data map
-```
-
-Load app specific types:
-
-```bash
 python manage.py killtracker_load_eve
 ```
 
-You may want to wait until the loading is complete before starting to create new trackers.
+Please wait until the loading is complete before creating trackers.
 
-### Step 6 - Setup trackers
+> [!TIP]
+> You can monitor the progress on the Auth dashboard. As long as the task queue shows more than 0 tasks, the process is most likely still ongoing.
 
-The setup and configuration for trackers is done on the admin page under **Killtracker**.
+### Step 6 - Set up trackers
 
-First need to add the Discord webhook that points to the channel you want your killmail to appear to **Webhooks**. You can use one webhook for all trackers, but it is usually better to create a new channel / webhook for each tracker.
+Finally, add a webhook and create your first tracker on the admin site. See the [User Guide](#user-guide) for details.
 
-To test that your webhook works correctly you can send a test notification.
+Congratulations! You are now ready to use Killtracker!
 
-Next you can create your trackers under **Tracker**. Make sure you link each tracker to the right webhook. Once you save a tracker that is **enabled** it will start working.
+## Updating
 
-> [!Hint]
-> A common mistake is to set both attacker alliance and victim alliance to your alliance in the same tracker. This will only match awox kills though, which is usually not what you want. Instead create separate trackers to capture kills and losses for your alliance.
+```bash
+pip install -U aa-killtracker
 
-As final test that your setup is correct you may want to create a "Catch all" tracker. for that just create a new tracker without any conditions and it will forward all killmails to your Discord channel as they are received.
+python manage.py migrate
 
-Congratulations you are now ready to use killtracker!
+python manage.py collectstatic --noinput
+```
 
-## Trackers
+Finally restart your AA supervisor services.
 
-All trackers are setup and configured on the admin site under **Killtracker**.
+## User Guide
 
-Each tracker has a name, is linked to a webhook and has a set of conditions that define which killmails are selected and shown in the Discord channel. Note that if you define a tracker without any conditions tan you got a "catch all" tracker, that will post any killmail on Discord.
+You set up everything on the admin site under **Killtracker**.
 
-Each of the 20+ conditions belongs to one of two categories and they are named accordingly:
+### Webhooks
 
-- **require**: Require conditions must be fulfilled by a killmail. e.g. a tracker with the condition **require min attackers = 10** will post only killmails on Discord that have at least 10 attackers.
-- **exclude**: Exclude conditions are the opposite of require. Killmails that fulfil this condition will never be posted by this tracker. e.g. a tracker with **exclude high sec** will never show any killmails from high sec.
+Killtracker posts killmails through Discord webhooks. Add a webhook for each Discord channel under **Killtracker / Webhooks**, with a name and the webhook URL from Discord. You can use the same webhook for several trackers, but a separate channel for each tracker is usually easier to follow.
 
-You can combine multiple conditions to create the tracker you want. Note that conditions are always combined together with a boolean AND. For example: if your tracker has **require min attackers** set to 10 and **exclude high sec** enabled, then you will only get killmails that both have at least 10 attackers and are not in high sec.
+These actions are available for webhooks:
 
-Here is a list of all currently supported conditions for each tracker:
+- **Send test message to selected webhooks**: Check that a webhook works
+- **Purge queued messages of selected webhooks**: Delete all messages that are still waiting to be sent
 
-Name|Description
---|--
-require max jumps|Require all killmails to be max x jumps away from origin solar system
-require max distance|Require all killmails to be max x LY away from origin solar system
-require min attackers|Require killmails to have at least given number of attackers
-require max attackers|Require killmails to have no more than max number of attackers
-exclude high sec|exclude killmails from high sec. Also exclude high sec systems in route finder for jumps from origin.
-exclude low sec|exclude killmails from low sec
-exclude null sec|exclude killmails from null sec
-exclude w space|exclude killmails from WH space
-require min value|Require killmail's value to be greater or equal to the given value in M ISK
-exclude npc kills|exclude npc kills
-require npc kills|only include killmails that are npc kills
-exclude war kills|exclude war kills
-require war kills|only include killmails that are war kills
-exclude attacker alliances|exclude killmails with attackers from one of these alliances
-exclude attacker corporations|exclude killmails with attackers from one of these corporations
-require attacker alliances|only include killmails with attackers from one of these alliances
-require attacker corporations|only include killmails with attackers from one of these corporations
-require victim alliances|only include killmails where the victim belongs to one of these alliances
-require victim corporations|only include killmails where the victim belongs to one of these corporations
-exclude_attacker_states|exclude killmails with characters belonging to users with these Auth states
-require_attacker_states|only include killmails with characters belonging to users with these Auth states
-require_victim_states|only include killmails where the victim characters belong to users with these Auth state
-require regions|Only include killmails that occurred in one of these regions
-require constellations|Only include killmails that occurred in one of these regions
-require solar systems|Only include killmails that occurred in one of these regions
-require attackers ship groups|Only include killmails where at least one attacker is flying one of these ship groups
-require attackers ship types|Only include killmails where at least one attacker is flying one of these ship types
-require victim ship groups|Only include killmails where victim is flying one of these ship groups
-require victim ship types|Only include killmails where victim is flying one of these ship types
+### Trackers
+
+A tracker defines which killmails are posted and in which channel. Create your trackers under **Killtracker / Trackers** and select a webhook for each one. A tracker starts working as soon as you save it, unless you turn off "Is enabled".
+
+You choose the killmails with filters. There are two kinds:
+
+- **Require**: Only post killmails that match the filter. For example, "Require min attackers" = 10 only posts killmails with at least 10 attackers.
+- **Exclude**: Never post killmails that match the filter. For example, "Exclude high sec" never posts killmails from high sec.
+
+A killmail must pass all filters of a tracker to be posted. When you select several entries in the same filter, e.g. three regions, one matching entry is enough. A tracker without any filters posts every killmail.
+
+> [!TIP]
+> Don't select your alliance as both attacker and victim in the same tracker. It would only post killmails where your alliance shot its own members. Create one tracker for your kills and another one for your losses instead.
+
+Here are some examples:
+
+Goal | Filters
+-- | --
+Large groups roaming near your staging system | Origin solar system = your staging system, Require max jumps = 10, Require min attackers = 20
+Capitals active within jump range | Origin solar system = your staging system, Require max distance = 6, Require attackers ship groups = Carrier, Dreadnought, Force Auxiliary
+Losses of your alliance | Require victim alliances = your alliance
+Expensive kills | Require min value = 10000
+Test your setup | No filters
+
+### Filters
+
+#### Location
+
+Name | Description
+-- | --
+Require max jumps | Killmail is no more than this number of jumps away from the origin solar system
+Require max distance | Killmail is no more than this number of light years away from the origin solar system
+Require regions | Killmail occurred in one of these regions
+Require constellations | Killmail occurred in one of these constellations
+Require solar systems | Killmail occurred in one of these solar systems
+Exclude high sec | Killmail occurred in high sec
+Exclude low sec | Killmail occurred in low sec
+Exclude null sec | Killmail occurred in null sec
+Exclude w space | Killmail occurred in wormhole space
+
+"Require max jumps" and "Require max distance" need an origin solar system. Killmails in wormhole space never match "Require max jumps".
+
+#### Attackers
+
+Name | Description
+-- | --
+Require attacker alliances | At least one attacker belongs to one of these alliances
+Exclude attacker alliances | At least one attacker belongs to one of these alliances
+Require attacker corporations | At least one attacker belongs to one of these corporations
+Exclude attacker corporations | At least one attacker belongs to one of these corporations
+Require attacker factions | At least one attacker belongs to one of these factions
+Exclude attacker factions | At least one attacker belongs to one of these factions
+Require attacker states | At least one attacker belongs to a user with one of these Auth states
+Exclude attacker states | At least one attacker belongs to a user with one of these Auth states
+Require attacker organizations final blow | One of the required attacker alliances or corporations has the final blow
+Require attackers ship groups | At least one attacker is flying a ship from one of these groups
+Require attackers ship types | At least one attacker is flying one of these ship types
+Require attackers weapon groups | At least one attacker is using a weapon from one of these groups
+Require attackers weapon types | At least one attacker is using one of these weapon types
+Require min attackers | Killmail has at least this number of attackers
+Require max attackers | Killmail has no more than this number of attackers
+
+#### Victim
+
+Name | Description
+-- | --
+Require victim alliances | Victim belongs to one of these alliances
+Exclude victim alliances | Victim belongs to one of these alliances
+Require victim corporations | Victim belongs to one of these corporations
+Exclude victim corporations | Victim belongs to one of these corporations
+Require victim factions | Victim belongs to one of these factions
+Exclude victim factions | Victim belongs to one of these factions
+Require victim states | Victim belongs to a user with one of these Auth states
+Exclude victim states | Victim belongs to a user with one of these Auth states
+Require victim ship groups | Victim lost a ship from one of these groups
+Require victim ship types | Victim lost one of these ship types
+
+The ship filters are not limited to ships. You can also select structures, customs offices, deployables, fighters, excavator drones and NPCs, where they can appear as attacker or victim.
+
+#### Killmail
+
+Name | Description
+-- | --
+Require min value | Killmail is worth at least this value in million ISK
+Require npc kills | Killmail is an NPC kill
+Exclude npc kills | Killmail is an NPC kill
+Require war kills | Killmail is a war kill
+Exclude war kills | Killmail is a war kill
+
+### Messages and pings
+
+You can customize the messages of each tracker:
+
+- **Origin solar system**: Show the distance from this system in light years and jumps, e.g. from your staging system
+- **Identify fleets**: Show killmails as fleet kills, with the name and logo of the main group of the attackers instead of the victim's ship
+- **Color**: Color of the message on Discord. Black means no color.
+- **Is posting name**: Show the name of the tracker above the message
+- **Channel pings**: Ping the members of the channel
+- **Group pings**: Ping the members of specific Auth groups. This needs the Discord service of Alliance Auth.
+
+### Testing a tracker
+
+You can check what a tracker does with a specific killmail:
+
+1. Select one or more trackers under **Killtracker / Trackers**
+2. Run the action "Run test killmail with selected trackers"
+3. Enter the ID of a killmail. It is the number in the killmail's URL on zKillboard.
+
+The killmail is posted if it passes the filters of the tracker, no matter how old it is.
 
 ## Settings
 
@@ -196,7 +246,31 @@ Note that all settings are optional and the app will use the documented default 
 
 Name | Description | Default
 -- | -- | --
-`KILLTRACKER_KILLMAIL_MAX_AGE_FOR_TRACKER` | Ignore killmails that are older than the given number in minutes. Sometimes killmails appear belated on ZKB, this feature ensures they don't create new alerts | `60`
-`KILLTRACKER_PURGE_KILLMAILS_AFTER_DAYS` | Killmails older than set number of days will be purged from the database. If you want to keep all killmails set this to 0. Note that this setting is only relevant if you have storing killmails enabled. | `30`
-`KILLTRACKER_STORING_KILLMAILS_ENABLED` | If set to true Killtracker will automatically store all received killmails in the local database. This can be useful if you want to run analytics on killmails etc. However, please note that Killtracker itself currently does not use stored killmails in any way. | `False`
-`KILLTRACKER_WEBHOOK_SET_AVATAR` | Wether app sets the name and avatar icon of a webhook. When False the webhook will use it's own values as set on the platform | `True`
+`KILLTRACKER_KILLMAIL_MAX_AGE_FOR_TRACKER` | Maximum age of a killmail in minutes. Older killmails are not posted. This prevents outdated messages, because killmails sometimes appear late on zKillboard. | `60`
+`KILLTRACKER_PURGE_KILLMAILS_AFTER_DAYS` | Number of days after which stored killmails are deleted. Set to `0` to keep all killmails. Only relevant if storing killmails is enabled. | `30`
+`KILLTRACKER_STORING_KILLMAILS_ENABLED` | Whether all received killmails are stored in the database, e.g. for your own analytics. Killtracker itself does not use the stored killmails. | `False`
+`KILLTRACKER_WEBHOOK_SET_AVATAR` | Whether messages set the name and avatar of the webhook. When `False`, the webhook uses the name and avatar set on Discord. | `True`
+
+## Management Commands
+
+The following management commands are available to perform administrative tasks:
+
+Name | Description
+-- | --
+`killtracker_load_eve` | Load the ship, structure, weapon and other types from ESI that this app needs.
+`purge_esi_cache` | Delete all cached ESI responses of django-esi. This affects all apps.
+
+> [!TIP]
+> Run any command with `-h` to see all options.
+
+## Support & Contribution
+
+For bugs and feature requests, please open an [issue](https://github.com/AllianceAuth-Apps/aa-killtracker/issues). For questions, join our [Discord](https://discord.gg/zmh52wnfvM) server.
+
+Contributions are welcome! Please discuss your idea on Discord first.
+
+## Credits
+
+Killtracker gets its killmails from [zKillboard](https://zkillboard.com/). Thanks to Squizz Caphinator for running this service for the community.
+
+"EVE", "EVE Online", "CCP", and all related logos and images are trademarks or registered trademarks of CCP hf.
