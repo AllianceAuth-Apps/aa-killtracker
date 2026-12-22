@@ -6,6 +6,7 @@ from django.contrib.auth.models import Group, User
 from django.db import models
 from django.db.models import Q
 from django.utils.timezone import now
+from esi.exceptions import ESIBucketLimitException, ESIErrorLimitException
 from eveuniverse.helpers import meters_to_ly
 from eveuniverse.models import (
     EveConstellation,
@@ -540,17 +541,23 @@ class Tracker(models.Model):
         if not ignore_max_age and km.time < threshold_date:
             return None
 
+        type_ids: set[int] = set()
+
         # Make sure all ship types are in the local database
         if self.has_type_clause:
-            EveType.objects.bulk_get_or_create_esi(  # type: ignore
-                ids=km.ship_type_distinct_ids()
-            )
+            type_ids.update(km.ship_type_distinct_ids())
 
         # Weapons can only be matched to a group when their type is known
         if self.require_attackers_weapon_groups.exists():
-            EveType.objects.bulk_get_or_create_esi(  # type: ignore
-                ids=set(km.attackers_weapon_type_ids())
-            )
+            type_ids.update(km.attackers_weapon_type_ids())
+
+        if type_ids:
+            try:
+                EveType.objects.bulk_get_or_create_esi(ids=type_ids)  # type: ignore
+            except (ESIBucketLimitException, ESIErrorLimitException):
+                raise  # the task will retry
+            except Exception as ex:  # noqa: BLE001 - known types can still match
+                logger.warning("%s: Failed to load types from ESI: %s", self, ex)
 
         # match against clauses
         is_matching = True

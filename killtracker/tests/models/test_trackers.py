@@ -4,6 +4,7 @@ from unittest.mock import Mock, PropertyMock, patch
 
 from django.test import TestCase
 from django.utils.timezone import now
+from esi.exceptions import ESIErrorLimitException
 from eveuniverse.models import EveSolarSystem
 from eveuniverse.tests.testdata.factories_2 import (
     EveConstellationFactory,
@@ -418,6 +419,53 @@ class TestTracker_ProcessKillmail_Types(NoSocketsTestCase):
 
         # then
         self.assertIsNotNone(result)
+
+    @patch(MODELS_PATH + ".trackers.EveType.objects.bulk_get_or_create_esi")
+    def test_should_match_known_weapon_when_loading_types_fails(
+        self, mock_bulk_get_or_create_esi: Mock
+    ):
+        # given
+        mock_bulk_get_or_create_esi.side_effect = ConnectionError
+        km = KillmailFactory(attacker_count=2)
+        known_type = EveTypeFactory(id=km.attackers[0].weapon_type_id)
+        tracker = TrackerFactory()
+        tracker.require_attackers_weapon_groups.add(known_type.eve_group)
+
+        # when
+        result = tracker.process_killmail(km)
+
+        # then
+        self.assertIsNotNone(result)
+
+    @patch(MODELS_PATH + ".trackers.EveType.objects.bulk_get_or_create_esi")
+    def test_should_match_known_ship_when_loading_types_fails(
+        self, mock_bulk_get_or_create_esi: Mock
+    ):
+        # given
+        mock_bulk_get_or_create_esi.side_effect = ConnectionError
+        km = KillmailFactory(attacker_count=2)
+        known_type = EveTypeFactory(id=km.attackers[0].ship_type_id)
+        tracker = TrackerFactory()
+        tracker.require_attackers_ship_groups.add(known_type.eve_group)
+
+        # when
+        result = tracker.process_killmail(km)
+
+        # then
+        self.assertIsNotNone(result)
+
+    @patch(MODELS_PATH + ".trackers.EveType.objects.bulk_get_or_create_esi")
+    def test_should_raise_error_when_rate_limited_while_loading_types(
+        self, mock_bulk_get_or_create_esi: Mock
+    ):
+        # given
+        mock_bulk_get_or_create_esi.side_effect = ESIErrorLimitException(reset=60)
+        tracker = TrackerFactory()
+        tracker.require_attackers_ship_groups.add(EveGroupFactory())
+
+        # when/then
+        with self.assertRaises(ESIErrorLimitException):
+            tracker.process_killmail(KillmailFactory(attacker_count=1))
 
     def test_can_require_attackers_weapon_types(self):
         km1 = KillmailFactory(attacker_count=1)
