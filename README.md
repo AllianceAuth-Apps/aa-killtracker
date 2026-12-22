@@ -169,7 +169,7 @@ Exclude low sec | Killmail occurred in low sec
 Exclude null sec | Killmail occurred in null sec
 Exclude w space | Killmail occurred in wormhole space
 
-"Require max jumps" and "Require max distance" need an origin solar system. Killmails in wormhole space never match "Require max jumps".
+"Require max jumps" and "Require max distance" need an origin solar system. Killmails in wormhole space never match them, unless they occurred in the origin solar system.
 
 #### Attackers
 

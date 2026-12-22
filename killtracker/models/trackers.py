@@ -683,6 +683,10 @@ class Tracker(models.Model):
         if not self.origin_solar_system:
             return None, None
 
+        # Can not be calculated for all systems, e.g. in wormhole space
+        if solar_system.id == self.origin_solar_system.id:
+            return 0, 0.0
+
         distance_raw = self.origin_solar_system.distance_to(solar_system)
         distance = meters_to_ly(distance_raw) if distance_raw is not None else None
         try:

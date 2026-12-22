@@ -1315,6 +1315,17 @@ class TestCalcDistance(TestCase):
         # then
         self.assertEqual(got, (1, 1.2))
 
+    def test_should_return_zero_for_origin_in_wormhole_space(self):
+        # given
+        origin = EveSolarSystemWSpaceFactory()
+        tracker = TrackerFactory(origin_solar_system=origin)
+
+        # when
+        got = tracker._calc_distances(origin)
+
+        # then
+        self.assertEqual(got, (0, 0.0))
+
     def test_should_return_none_for_both_when_origin_not_exists(self):
         # given
         tracker = TrackerFactory()
